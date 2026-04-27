@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cidadania e Participação Cívica</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --nav: #1B3A6B; --red: #C0392B; --grn: #1A7F4F;
+    --pur: #7C3AED; --ora: #D97706; --tea: #0E7490;
+    --whi: #FFFFFF; --lig: #EBF0F8; --dar: #1A1A2E;
+    --gry: #5A6A7A; --acc: #D6E4F0;
+  }
+
+  html, body { width:100%; height:100%; overflow:hidden; background:#0f172a; font-family:'DM Sans',sans-serif; -webkit-font-smoothing:antialiased; }
+
+  #deck { position:relative; width:100vw; height:100vh; overflow:hidden; }
+
+  .slide { position:absolute; inset:0; display:flex; flex-direction:column; opacity:0; pointer-events:none; transform:translateX(100%); transition:transform .38s cubic-bezier(.4,0,.2,1),opacity .3s ease; overflow:hidden; }
+  .slide.active { opacity:1; pointer-events:all; transform:translateX(0); }
+  .slide.exit-left  { transform:translateX(-100%); opacity:0; }
+  .slide.exit-right { transform:translateX( 100%); opacity:0; }
+
+  #progress { position:fixed; top:0; left:0; right:0; height:4px; background:rgba(255,255,255,.12); z-index:999; }
+  #progress-bar { height:100%; background:var(--red); transition:width .3s ease; }
+
+  #controls { position:fixed; bottom:0; left:0; right:0; display:flex; align-items:center; justify-content:space-between; padding:10px 18px max(14px,env(safe-area-inset-bottom)); background:rgba(15,23,42,.9); backdrop-filter:blur(10px); z-index:998; }
+  .btn-nav { background:rgba(255,255,255,.13); border:none; border-radius:10px; color:#fff; font-size:1.2rem; padding:10px 22px; cursor:pointer; transition:background .15s; -webkit-tap-highlight-color:transparent; min-width:54px; }
+  .btn-nav:active { background:rgba(255,255,255,.28); }
+  .btn-nav:disabled { opacity:.2; cursor:default; }
+  #counter { color:rgba(255,255,255,.55); font-size:.85rem; }
+
+  #hint { position:fixed; bottom:58px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.55); color:rgba(255,255,255,.7); font-size:.72rem; padding:5px 14px; border-radius:20px; pointer-events:none; opacity:1; transition:opacity .6s; z-index:999; }
+  #hint.hidden { opacity:0; }
+  /* LAW BUTTONS */
+  .law-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 8px;
+    font-size: clamp(.62rem, 2.2vw, .74rem);
+    background: rgba(27,58,107,.1);
+    color: var(--nav); border-radius: 20px;
+    padding: 4px 11px; text-decoration: none;
+    font-weight: 600; letter-spacing: .02em;
+    transition: background .15s, color .15s;
+    white-space: nowrap; border: 1px solid rgba(27,58,107,.18);
+  }
+  .law-btn::before { content: '⚖'; font-size: .9em; }
+  .law-btn:active, .law-btn:hover { background: rgba(27,58,107,.22); color: var(--nav); }
+  /* coloured variants */
+  .law-btn.red  { background: rgba(192,57,43,.1); color:var(--red); border-color:rgba(192,57,43,.2); }
+  .law-btn.red:hover  { background:rgba(192,57,43,.22); }
+  .law-btn.grn  { background: rgba(26,127,79,.1); color:var(--grn); border-color:rgba(26,127,79,.2); }
+  .law-btn.grn:hover  { background:rgba(26,127,79,.22); }
+  .law-btn.pur  { background: rgba(124,58,237,.1); color:var(--pur); border-color:rgba(124,58,237,.2); }
+  .law-btn.pur:hover  { background:rgba(124,58,237,.22); }
+  .law-btn.ora  { background: rgba(215,119,6,.1); color:var(--ora); border-color:rgba(215,119,6,.2); }
+  .law-btn.ora:hover  { background:rgba(215,119,6,.22); }
+
+
+  /* CAPA */
+  .s-cover { background:var(--nav); justify-content:center; padding:44px 30px 90px; }
+  .s-cover .eyebrow { font-size:clamp(.62rem,2.5vw,.78rem); letter-spacing:.2em; color:#8ABBE0; text-transform:uppercase; font-weight:600; margin-bottom:18px; }
+  .s-cover h1 { font-family:'Playfair Display',serif; font-weight:900; font-size:clamp(2.6rem,11vw,5rem); color:var(--whi); line-height:1.04; margin-bottom:24px; }
+  .s-cover .divider { width:60px; height:5px; background:var(--red); border-radius:3px; margin-bottom:22px; }
+  .s-cover .subtitle { font-size:clamp(.88rem,3.5vw,1.05rem); color:#A8C8E8; line-height:1.8; }
+
+  /* STANDARD */
+  .s-std { background:var(--whi); }
+  .s-std .hdr { padding:clamp(16px,4vw,24px) clamp(18px,5vw,30px) clamp(12px,3vw,18px); flex-shrink:0; }
+  .s-std .hdr h2 { font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(1.35rem,6vw,2.1rem); color:var(--whi); line-height:1.15; }
+  .s-std .body { flex:1; overflow-y:auto; padding:clamp(14px,4vw,22px) clamp(18px,5vw,30px) 90px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .s-std .body::-webkit-scrollbar { display:none; }
+  .legal { background:var(--nav); flex-shrink:0; padding:7px clamp(18px,5vw,30px); font-size:clamp(.6rem,2.2vw,.72rem); color:#8ABBE0; line-height:1.45; }
+
+  /* PANEL (organs) */
+  .s-panel { background:var(--whi); flex-direction:row !important; }
+  .panel-left { width:36%; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px 14px 80px; color:var(--whi); text-align:center; }
+  .panel-icon { font-size:clamp(2.8rem,10vw,4.5rem); margin-bottom:14px; }
+  .panel-name { font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(1.1rem,4.5vw,1.7rem); line-height:1.15; margin-bottom:10px; }
+  .panel-tag { font-size:clamp(.58rem,2.2vw,.72rem); letter-spacing:.14em; font-weight:700; text-transform:uppercase; opacity:.75; margin-bottom:14px; }
+  .panel-meta { font-size:clamp(.72rem,2.8vw,.9rem); line-height:1.65; opacity:.85; }
+  .panel-right { flex:1; display:flex; flex-direction:column; overflow:hidden; border-left:1px solid rgba(0,0,0,.07); }
+  .panel-right .ptitle { padding:clamp(12px,3vw,18px) clamp(14px,4vw,20px) 8px; font-weight:700; font-size:clamp(.95rem,3.8vw,1.15rem); flex-shrink:0; }
+  .panel-right .pscroll { flex:1; overflow-y:auto; padding:0 clamp(14px,4vw,20px) 80px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .panel-right .pscroll::-webkit-scrollbar { display:none; }
+
+  /* ROWS */
+  .row { display:flex; align-items:stretch; border-radius:10px; margin-bottom:12px; overflow:hidden; }
+  .row-bar { width:6px; flex-shrink:0; }
+  .row-text { flex:1; padding:clamp(14px,3.5vw,20px) clamp(14px,4vw,20px); font-size:clamp(.95rem,3.8vw,1.15rem); line-height:1.6; color:var(--dar); background:var(--lig); }
+  .row:nth-child(even) .row-text { background:var(--acc); }
+  .row-label { font-weight:700; font-size:clamp(.85rem,3.2vw,1rem); margin-bottom:6px; display:block; }
+
+  .intro-box { border-radius:10px; padding:clamp(16px,4vw,22px); margin-bottom:clamp(16px,4vw,24px); font-size:clamp(.95rem,4vw,1.2rem); line-height:1.7; color:var(--whi); }
+
+  .sec-title { font-weight:700; font-size:clamp(.95rem,4vw,1.2rem); margin:18px 0 10px; }
+
+  /* STATS */
+  .stats { display:flex; gap:14px; flex-wrap:wrap; margin-top:24px; }
+  .stat-box { flex:1; min-width:90px; background:rgba(255,255,255,.08); border-radius:14px; padding:20px 14px; text-align:center; }
+  .stat-n { font-family:'Playfair Display',serif; font-weight:900; font-size:clamp(2.4rem,9vw,3.4rem); color:var(--whi); display:block; }
+  .stat-l { font-size:clamp(.78rem,3vw,.9rem); color:#8ABBE0; margin-top:4px; display:block; }
+
+  /* ORGANS */
+  .organs { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .organ-card { border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .organ-top { padding:18px 16px 14px; font-family:'Playfair Display',serif; font-size:clamp(1rem,4.5vw,1.35rem); font-weight:700; color:var(--whi); line-height:1.2; text-align:center; }
+  .organ-top .o-icon { font-size:clamp(2rem,7vw,2.8rem); display:block; margin-bottom:10px; }
+  .organ-bot { background:rgba(0,0,0,.22); padding:10px 16px 12px; font-size:clamp(.65rem,2.8vw,.82rem); color:rgba(255,255,255,.85); letter-spacing:.08em; font-weight:600; text-transform:uppercase; text-align:center; }
+
+  /* TIMELINE */
+  .timeline { display:flex; flex-direction:column; gap:14px; }
+  .tl-item { border-radius:12px; overflow:hidden; }
+  .tl-top { padding:16px 18px 10px; font-weight:700; font-size:clamp(.9rem,3.8vw,1.1rem); color:var(--whi); }
+  .tl-bot { padding:10px 18px 16px; font-size:clamp(.85rem,3.5vw,1rem); color:rgba(255,255,255,.88); line-height:1.55; }
+
+  /* TWO COL */
+  .two-col { display:grid; grid-template-columns:1fr; gap:16px; }
+  @media (min-width:580px) { .two-col { grid-template-columns:1fr 1fr; } }
+  .block-card { border-radius:12px; overflow:hidden; }
+  .block-hdr { padding:14px 18px; font-weight:700; font-size:clamp(.88rem,3.5vw,1.05rem); color:var(--whi); }
+  .block-label { font-size:clamp(.58rem,2.2vw,.7rem); letter-spacing:.1em; font-weight:600; text-transform:uppercase; opacity:.78; display:block; margin-bottom:4px; }
+  .block-body { background:var(--lig); padding:16px 18px; }
+  .block-item { display:flex; align-items:flex-start; gap:10px; margin-bottom:12px; font-size:clamp(.9rem,3.5vw,1.05rem); line-height:1.55; color:var(--dar); }
+  .block-item::before { content:''; flex-shrink:0; width:5px; height:5px; border-radius:50%; margin-top:.55em; background:var(--nav); opacity:.4; }
+
+  /* DARK */
+  .s-dark { background:var(--nav); padding:clamp(28px,7vw,52px) clamp(22px,6vw,42px) 90px; justify-content:center; }
+  .s-dark .eyebrow { font-size:clamp(.62rem,2.5vw,.78rem); letter-spacing:.2em; color:#8ABBE0; text-transform:uppercase; font-weight:600; margin-bottom:14px; }
+  .s-dark h2 { font-family:'Playfair Display',serif; font-weight:900; font-size:clamp(2.2rem,10vw,4rem); color:var(--whi); line-height:1.05; margin-bottom:14px; }
+  .s-dark .sub { font-size:clamp(.88rem,3.8vw,1.1rem); color:#8ABBE0; margin-bottom:28px; font-style:italic; }
+  .s-dark .legal-dark { margin-top:14px; font-size:clamp(.62rem,2.5vw,.78rem); color:#4A6A8A; line-height:1.5; }
+
+  .nota { background:#FFF4CC; border-left:5px solid var(--ora); border-radius:0 10px 10px 0; padding:14px 16px; font-size:clamp(.85rem,3.4vw,.98rem); color:#5C3A00; margin-bottom:16px; line-height:1.55; }
+
+  /* SÍNTESE */
+  .s-sintese { background:var(--nav); padding:40px clamp(22px,6vw,42px) max(110px,calc(80px + env(safe-area-inset-bottom))); overflow-y:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .s-sintese::-webkit-scrollbar { display:none; }
+  .s-sintese .big { font-family:'Playfair Display',serif; font-weight:900; font-size:clamp(2.4rem,10vw,4.2rem); color:var(--whi); line-height:1.05; margin-bottom:28px; }
+  .sint-row { background:rgba(255,255,255,.07); border-radius:10px; padding:14px 18px; margin-bottom:10px; font-size:clamp(.9rem,3.8vw,1.08rem); color:rgba(255,255,255,.92); line-height:1.55; border-left:4px solid var(--red); }
+  .sint-row:nth-child(even) { border-left-color:#4A7BC0; }
+
+  /* Make law-btn look like a button not a link */
+  button.law-btn { cursor:pointer; font-family:inherit; }
+  button.law-btn:focus-visible { outline:2px solid var(--nav); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div id="progress"><div id="progress-bar"></div></div>
+<div id="hint">← deslize para navegar →</div>
+<div id="deck">
+
+  <!-- 1 CAPA -->
+  <div class="slide s-cover active" data-index="0">
+    <div class="eyebrow">Educação para a Cidadania</div>
+    <h1>Cidadania e<br>Participação<br>Cívica</h1>
+    <div class="divider"></div>
+    <div class="subtitle">Democracia &nbsp;|&nbsp; Órgãos de Soberania &nbsp;|&nbsp; Poder Local</div>
+  </div>
+
+<!-- INDEX -->
+<div class="slide s-std" data-index="idx-menu" id="slide-index">
+  <div class="hdr" style="background:var(--nav)"><h2>Índice</h2></div>
+  <div class="body" style="padding-top:10px">
+
+    <!-- SEÇÕES PRINCIPAIS (1-6) -->
+    <button type="button" onclick="go('1')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 0;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.88rem,3.4vw,1rem);font-weight:500;color:var(--dar);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'"><span style="color:var(--gry);font-size:.85em;margin-right:8px;flex-shrink:0">1</span>O que é a Cidadania?</button>
+    <button type="button" onclick="go('2')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 0;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.88rem,3.4vw,1rem);font-weight:500;color:var(--dar);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'"><span style="color:var(--gry);font-size:.85em;margin-right:8px;flex-shrink:0">2</span>O que é a Participação Cívica?</button>
+    <button type="button" onclick="go('3')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 0;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.88rem,3.4vw,1rem);font-weight:500;color:var(--dar);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'"><span style="color:var(--gry);font-size:.85em;margin-right:8px;flex-shrink:0">3</span>Formas de Participação Cívica</button>
+    <button type="button" onclick="go('4')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 0;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.88rem,3.4vw,1rem);font-weight:500;color:var(--dar);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'"><span style="color:var(--gry);font-size:.85em;margin-right:8px;flex-shrink:0">4</span>A Democracia</button>
+    <button type="button" onclick="go('5')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 0;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.88rem,3.4vw,1rem);font-weight:500;color:var(--dar);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'"><span style="color:var(--gry);font-size:.85em;margin-right:8px;flex-shrink:0">5</span>Portugal e a Democracia</button>
+    <button type="button" onclick="go('6')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 0;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.88rem,3.4vw,1rem);font-weight:500;color:var(--dar);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'"><span style="color:var(--gry);font-size:.85em;margin-right:8px;flex-shrink:0">6</span>A Constituição da República Portuguesa</button>
+
+    <!-- ÓRGÃOS DE SOBERANIA -->
+    <button type="button" onclick="go('7')" style="display:flex;align-items:center;width:100%;text-align:left;background:var(--lig);border:none;border-left:3px solid var(--nav);padding:10px 14px 10px 0;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.9rem,3.5vw,1.05rem);font-weight:700;color:var(--nav);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='var(--lig)'"><span style="color:var(--gry);font-size:.85em;margin-right:8px;flex-shrink:0">7</span>Os Órgãos de Soberania</button>
+    <button type="button" onclick="go('8')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Presidente da República</button>
+    <button type="button" onclick="go('9')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Assembleia da República</button>
+    <button type="button" onclick="go('10')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Governo</button>
+    <button type="button" onclick="go('11')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Tribunais</button>
+    <button type="button" onclick="go('12')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Hierarquia das Fontes de Direito</button>
+    <button type="button" onclick="go('13')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Atos Legislativos e Atos Administrativos</button>
+    <button type="button" onclick="go('14')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  O Processo Legislativo</button>
+
+    <!-- PODER LOCAL -->
+    <button type="button" onclick="go('pl0')" style="display:flex;align-items:center;width:100%;text-align:left;background:var(--lig);border:none;border-left:3px solid var(--nav);padding:10px 14px 10px 0;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.9rem,3.5vw,1.05rem);font-weight:700;color:var(--nav);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='var(--lig)'"><span style="color:var(--gry);font-size:.85em;margin-right:8px;flex-shrink:0">15</span>O Poder Local</button>
+    <button type="button" onclick="go('pl1')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Autarquias Locais: Estrutura</button>
+    <button type="button" onclick="go('pl2')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">    Municípios</button>
+    <button type="button" onclick="go('15')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">    Freguesias</button>
+    <button type="button" onclick="go('16')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Competências Municipais: Educação</button>
+    <button type="button" onclick="go('17')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Competências Municipais: Outras Áreas</button>
+    <button type="button" onclick="go('18')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Como Participar no Poder Local?</button>
+    <button type="button" onclick="go('20')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Como saber onde votar?</button>
+    <button type="button" onclick="go('21')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  NIF e Número de Identificação Civil</button>
+    <button type="button" onclick="go('22')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Participar no Poder Local: na prática</button>
+    <button type="button" onclick="go('23')" style="display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:none;border-left:none;padding:10px 14px 10px 28px;margin-bottom:4px;border-radius:8px;cursor:pointer;gap:0;font-family:'DM Sans',sans-serif;font-size:clamp(.82rem,3.2vw,.95rem);font-weight:400;color:var(--gry);transition:background .15s;-webkit-tap-highlight-color:transparent" onmouseenter="this.style.background='var(--lig)'" onmouseleave="this.style.background='transparent'">  Participar na Vida Democrática</button>
+  </div>
+</div>
+
+  <!-- 2 CIDADANIA -->
+  <div class="slide s-std" data-index="1">
+    <div class="hdr" style="background:var(--nav)"><h2>O que é a Cidadania?</h2></div>
+    <div class="body">
+      <div class="intro-box" style="background:var(--nav)">Um conjunto de direitos e deveres que os cidadãos e as cidadãs devem ter acesso e respeitar ao viver em sociedade.</div>
+      <p style="font-size:clamp(.9rem,3.8vw,1.1rem);color:var(--gry);line-height:1.65;margin-bottom:18px">A cidadania, tendo como referência os valores dos direitos humanos, permite que cada pessoa possa viver de forma responsável, consciente dos seus direitos e deveres, convivendo com as outras pessoas com base no <strong>respeito</strong> e na adoção de uma <strong>atitude democrática e participativa</strong>.</p>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Direitos</span>Civis, políticos e sociais<br><button type="button" class="law-btn " onclick="showArt('crp-12-79')">CRP, Art.º 12.º a 79.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text"><span class="row-label" style="color:var(--red)">Deveres</span>Cumprir a lei e respeitar os outros<br><button type="button" class="law-btn red" onclick="showArt('crp-12')">CRP, Art.º 12.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Identidade</span>Pertença a uma comunidade<br><button type="button" class="law-btn grn" onclick="showArt('crp-4')">CRP, Art.º 4.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: Constituição da República Portuguesa, Art.º 1.º e 2.º</div>
+  </div>
+
+  <!-- 3 PARTICIPAÇÃO CÍVICA -->
+  <div class="slide s-std" data-index="2">
+    <div class="hdr" style="background:var(--nav)"><h2>O que é a Participação Cívica?</h2></div>
+    <div class="body">
+      <div class="intro-box" style="background:var(--nav)">Consiste na <strong>intervenção ativa</strong> dos cidadãos e das cidadãs <strong>na vida pública</strong> e <strong>na vida política</strong> de uma <strong>sociedade</strong>.</div>
+      <div class="sec-title" style="color:var(--nav)">Qual é a importância da participação cívica?</div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">A participação e o envolvimento cívico permitem a <strong>transformação das políticas públicas e das comunidades</strong> para que se tornem mais justas, equitativas, inclusivas e democráticas.<br><button type="button" class="law-btn " onclick="showArt('crp-48-52')">CRP, Art.º 48.º e 52.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Todos os cidadãos portugueses têm o <strong>direito e o dever</strong> de participar na vida cívica e política do país. Os estrangeiros residentes em Portugal gozam, em geral, dos mesmos direitos cívicos, com as exceções previstas na Constituição e na lei.<br><button type="button" class="law-btn " onclick="showArt('crp-48')">CRP, Art.º 48.º</button>&nbsp;<button type="button" class="law-btn " onclick="showArt('crp-15')">CRP, Art.º 15.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: Constituição da República Portuguesa, Art.º 48.º e 52.º</div>
+  </div>
+
+  <!-- 4 FORMAS -->
+  <div class="slide s-std" data-index="3">
+    <div class="hdr" style="background:var(--nav)"><h2>Formas de Participação Cívica</h2></div>
+    <div class="body">
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Voto<br><button type="button" class="law-btn " onclick="showArt('crp-49')">CRP, Art.º 49.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Associativismo<br><button type="button" class="law-btn " onclick="showArt('crp-46')">CRP, Art.º 46.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Ativismo político<br><button type="button" class="law-btn " onclick="showArt('crp-51')">CRP, Art.º 51.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Voluntariado<br><button type="button" class="law-btn red" onclick="showArt('lei-71-98')">Lei n.º 71/98 (Enquadramento do Voluntariado)</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Direito de Petição<br><button type="button" class="law-btn red" onclick="showArt('crp-52-1')">CRP, Art.º 52.º n.º 1</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Direito de Ação Popular<br><button type="button" class="law-btn red" onclick="showArt('crp-52-3')">CRP, Art.º 52.º n.º 3</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text">Direito de Iniciativa Legislativa<br><button type="button" class="law-btn grn" onclick="showArt('crp-167')">CRP, Art.º 167.º n.º 1</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text">Greves e manifestações legais<br><button type="button" class="law-btn grn" onclick="showArt('crp-45-57')">CRP, Art.º 45.º e 57.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text">Participação em Assembleias Municipais e de Freguesia<br><button type="button" class="law-btn grn" onclick="showArt('crp-240')">CRP, Art.º 240.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text">Processos participativos (ex.: orçamento participativo)<br><button type="button" class="law-btn ora" onclick="showArt('l75-65')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 65.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 48.º, 52.º, 55.º, 57.º e 270.º</div>
+  </div>
+
+  <!-- 5 DEMOCRACIA -->
+  <div class="slide s-std" data-index="4">
+    <div class="hdr" style="background:var(--nav)"><h2>A Democracia</h2></div>
+    <div class="body">
+      <div class="intro-box" style="background:var(--nav)">É um sistema político em que o poder pertence ao povo, que elege os seus representantes para os órgãos de poder central e local.</div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Sufrágio Universal</span>Todos os cidadãos com 18 ou mais anos têm direito de votar.<br><button type="button" class="law-btn " onclick="showArt('crp-49')">CRP, Art.º 49.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text"><span class="row-label" style="color:var(--red)">Separação de Poderes</span>Poder legislativo, executivo e judicial são independentes.<br><button type="button" class="law-btn red" onclick="showArt('crp-111')">CRP, Art.º 111.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Estado de Direito</span>A lei aplica-se a todos, incluindo ao próprio Estado.<br><button type="button" class="law-btn grn" onclick="showArt('crp-2')">CRP, Art.º 2.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text">A democracia é a base para o exercício da cidadania, permitindo a existência de uma sociedade em que <strong>todas as pessoas possam participar ativamente</strong> no seu desenvolvimento.<br><button type="button" class="law-btn ora" onclick="showArt('crp-2-3')">CRP, Art.º 2.º e 3.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 1.º, 2.º e 3.º</div>
+  </div>
+
+  <!-- 6 PORTUGAL E DEMOCRACIA -->
+  <div class="slide s-std" data-index="5">
+    <div class="hdr" style="background:var(--nav)"><h2>Portugal e a Democracia</h2></div>
+    <div class="body">
+      <div class="timeline">
+        <div class="tl-item" style="background:#8B1A1A"><div class="tl-top">Estado Novo</div><div class="tl-bot">Regime autoritário sem liberdades políticas (1933–1974)</div></div>
+        <div class="tl-item" style="background:var(--red)"><div class="tl-top">25 de Abril de 1974</div><div class="tl-bot">Revolução dos Cravos. Derrube do regime ditatorial. Liberdade e democracia.</div></div>
+        <div class="tl-item" style="background:var(--grn)"><div class="tl-top">Constituição de 1976</div><div class="tl-bot">Portugal passa a ter um sistema político democrático.</div></div>
+      </div>
+      <div class="row" style="margin-top:14px"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">A Constituição da República Portuguesa é a lei suprema do Estado. Todos os outros diplomas legais têm de respeitar o que nela está escrito.<br><button type="button" class="law-btn " onclick="showArt('crp-3')">CRP, Preâmbulo e Art.º 3.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: CRP aprovada a 2 de abril de 1976</div>
+  </div>
+
+  <!-- 7 CONSTITUIÇÃO -->
+  <div class="slide s-std" data-index="6">
+    <div class="hdr" style="background:var(--nav)"><h2>A Constituição da República Portuguesa</h2></div>
+    <div class="body">
+      <div class="intro-box" style="background:var(--nav)">A Constituição é a lei suprema do país, define direitos e deveres das cidadãs e dos cidadãos e a organização política do Estado.</div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Direitos Fundamentais</span>Garante liberdades, direitos sociais, económicos e culturais de todos os cidadãos.<br><button type="button" class="law-btn " onclick="showArt('crp-12-79')">CRP, Parte I, Art.º 12.º-79.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text"><span class="row-label" style="color:var(--red)">Organização do Estado</span>Define os órgãos de soberania e as autarquias locais e as suas competências.<br><button type="button" class="law-btn red" onclick="showArt('crp-108')">CRP, Parte III, Art.º 108.º ss.</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Princípios Fundamentais</span>Estabelece Portugal como um Estado de Direito Democrático, soberano e de direito.<br><button type="button" class="law-btn grn" onclick="showArt('crp-1-11')">CRP, Art.º 1.º-11.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text"><span class="row-label" style="color:var(--ora)">Sistema Eleitoral</span>Regula as eleições para os órgãos do Estado e do poder local.<br><button type="button" class="law-btn ora" onclick="showArt('crp-113')">CRP, Art.º 113.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 1.º a 9.º (Princípios Fundamentais)</div>
+  </div>
+
+  <!-- 8 ÓRGÃOS DE SOBERANIA -->
+  <div class="slide s-std" data-index="7">
+    <div class="hdr" style="background:var(--nav)"><h2>Os Órgãos de Soberania</h2></div>
+    <div class="body">
+      <p style="color:var(--gry);font-size:clamp(.88rem,3.5vw,1.05rem);margin-bottom:18px;font-style:italic">De acordo com o Art.º 110.º da Constituição, são órgãos de soberania:</p>
+      <div class="organs">
+        <div class="organ-card"><div class="organ-top" style="background:var(--nav)"><i class="fa-solid fa-user-tie o-icon"></i>Presidente<br>da República</div><div class="organ-bot">Chefe de Estado</div></div>
+        <div class="organ-card"><div class="organ-top" style="background:var(--red)"><i class="fa-solid fa-landmark o-icon"></i>Assembleia<br>da República</div><div class="organ-bot">Poder Legislativo</div></div>
+        <div class="organ-card"><div class="organ-top" style="background:var(--grn)"><i class="fa-solid fa-building o-icon"></i>Governo</div><div class="organ-bot">Poder Executivo</div></div>
+        <div class="organ-card"><div class="organ-top" style="background:var(--pur)"><i class="fa-solid fa-scale-balanced o-icon"></i>Tribunais</div><div class="organ-bot">Poder Judicial</div></div>
+      </div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 110.º e 111.º | Os órgãos de soberania devem respeitar a separação e a interdependência dos poderes (Art.º 111.º CRP)</div>
+  </div>
+
+  <!-- 9 PRESIDENTE -->
+  <div class="slide s-panel" data-index="8">
+    <div class="panel-left" style="background:var(--nav)">
+      <div class="panel-icon"><i class="fa-solid fa-user-tie"></i></div>
+      <div class="panel-name">Presidente<br>da República</div>
+      <div class="panel-tag">Chefe de Estado</div>
+      <div class="panel-meta">Eleito por sufrágio universal e direto<br>Mandato: 5 anos (máx. 2)</div>
+    </div>
+    <div class="panel-right">
+      <div class="ptitle" style="color:var(--nav)">Principais funções</div>
+      <div class="pscroll">
+        <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Nomear e demitir o Primeiro-Ministro<br><button type="button" class="law-btn " onclick="showArt('crp-133f')">CRP, Art.º 133.º al. f)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Promulgar leis e decretos-lei<br><button type="button" class="law-btn " onclick="showArt('crp-134b')">CRP, Art.º 134.º al. b)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Marcar as datas das eleições<br><button type="button" class="law-btn " onclick="showArt('crp-133b')">CRP, Art.º 133.º al. b)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Pode vetar legislação aprovada pela Assembleia da República<br><button type="button" class="law-btn " onclick="showArt('crp-136')">CRP, Art.º 136.º</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">Pode dissolver a Assembleia da República, com as limitações determinadas na CRP<br><button type="button" class="law-btn " onclick="showArt('crp-133e')">CRP, Art.º 133.º al. e) e 172.º</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text">É o Comandante Supremo das Forças Armadas<br><button type="button" class="law-btn " onclick="showArt('crp-120')">CRP, Art.º 120.º</button></div></div>
+      </div>
+      <div class="legal">Base Legal: Constituição da República Portuguesa, Art.º 120.º a 137.º</div>
+    </div>
+  </div>
+
+  <!-- 10 ASSEMBLEIA -->
+  <div class="slide s-panel" data-index="9">
+    <div class="panel-left" style="background:var(--red)">
+      <div class="panel-icon"><i class="fa-solid fa-landmark"></i></div>
+      <div class="panel-name">Assembleia<br>da República</div>
+      <div class="panel-tag">Poder Legislativo</div>
+      <div class="panel-meta">230 deputados eleitos<br>Cada legislatura dura 4 anos<br>Palácio de São Bento, Lisboa</div>
+    </div>
+    <div class="panel-right">
+      <div class="ptitle" style="color:var(--red)">Principais funções</div>
+      <div class="pscroll">
+        <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Representar o povo português<br><button type="button" class="law-btn " onclick="showArt('crp-147')">CRP, Art.º 147.º</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Elaborar e aprovar leis<br><button type="button" class="law-btn " onclick="showArt('crp-161c')">CRP, Art.º 161.º al. c)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Aprovar o programa do Governo<br><button type="button" class="law-btn " onclick="showArt('crp-163d')">CRP, Art.º 163.º al. d)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Fiscalizar a atividade do Governo<br><button type="button" class="law-btn " onclick="showArt('crp-162')">CRP, Art.º 162.º</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Aprovar o Orçamento do Estado<br><button type="button" class="law-btn " onclick="showArt('crp-161g')">CRP, Art.º 161.º al. g)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text">Aprovar revisões à Constituição<br><button type="button" class="law-btn " onclick="showArt('crp-161a')">CRP, Art.º 161.º al. a)</button></div></div>
+      </div>
+      <div class="legal">Base Legal: Constituição da República Portuguesa, Art.º 147.º a 179.º</div>
+    </div>
+  </div>
+
+  <!-- 11 GOVERNO -->
+  <div class="slide s-panel" data-index="10">
+    <div class="panel-left" style="background:var(--grn)">
+      <div class="panel-icon"><i class="fa-solid fa-building"></i></div>
+      <div class="panel-name">Governo</div>
+      <div class="panel-tag">Poder Executivo</div>
+      <div style="width:88%;margin-top:10px;display:flex;flex-direction:column;gap:5px">
+        <div style="background:#C0392B;border-radius:7px;padding:7px 10px;font-size:clamp(.7rem,2.8vw,.85rem);font-weight:700;color:#fff;text-align:center">Primeiro-Ministro</div>
+        <div style="background:#D4704A;border-radius:7px;padding:7px 10px;font-size:clamp(.7rem,2.8vw,.85rem);font-weight:700;color:#fff;text-align:center">Ministros</div>
+        <div style="background:#D4943A;border-radius:7px;padding:7px 10px;font-size:clamp(.7rem,2.8vw,.85rem);font-weight:700;color:#fff;text-align:center">Secretários de Estado</div>
+        <div style="background:#7AAD3A;border-radius:7px;padding:7px 10px;font-size:clamp(.7rem,2.8vw,.85rem);font-weight:700;color:#fff;text-align:center">Subsecretários de Estado</div>
+      </div>
+    </div>
+    <div class="panel-right">
+      <div class="ptitle" style="color:var(--grn)">Principais funções</div>
+      <div class="pscroll">
+        <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text">Dirigir a política geral e a administração pública<br><button type="button" class="law-btn " onclick="showArt('crp-199a')">CRP, Art.º 199.º al. a)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text">Negociar com outros Estados ou instituições internacionais<br><button type="button" class="law-btn " onclick="showArt('crp-197b')">CRP, Art.º 197.º n.º 1 al. b)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text">Apresentar leis à Assembleia da República<br><button type="button" class="law-btn " onclick="showArt('crp-197d')">CRP, Art.º 197.º n.º 1 al. d)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text">Decidir onde é gasto o dinheiro público<br><button type="button" class="law-btn " onclick="showArt('crp-197f')">CRP, Art.º 197.º n.º 1 al. f)</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text">O Governo é eleito a cada 4 anos, através das eleições legislativas<br><button type="button" class="law-btn " onclick="showArt('crp-187')">CRP, Art.º 187.º</button></div></div>
+      </div>
+      <div class="legal">Base Legal: Constituição da República Portuguesa, Art.º 182.º a 205.º</div>
+    </div>
+  </div>
+
+  <!-- 12 TRIBUNAIS -->
+  <div class="slide s-panel" data-index="11">
+    <div class="panel-left" style="background:var(--pur)">
+      <div class="panel-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+      <div class="panel-name">Tribunais</div>
+      <div class="panel-tag">Poder Judicial</div>
+      <div class="panel-meta">São o único órgão de soberania cujos membros não são eleitos</div>
+    </div>
+    <div class="panel-right">
+      <div class="ptitle" style="color:var(--pur)">Principais funções</div>
+      <div class="pscroll">
+        <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text">Administrar a justiça em nome do povo. Os tribunais existem para garantir a aplicação da lei e são independentes e autónomos.<br><button type="button" class="law-btn " onclick="showArt('crp-202')">CRP, Art.º 202.º e 203.º</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text"><span class="row-label" style="color:var(--pur)">Tribunal Constitucional</span>Fiscaliza a constitucionalidade das leis.<br><button type="button" class="law-btn pur" onclick="showArt('crp-277')">CRP, Art.º 277.º ss.</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text"><span class="row-label" style="color:var(--pur)">Supremo Tribunal de Justiça</span>Mais alto tribunal em matéria civil e penal.<br><button type="button" class="law-btn pur" onclick="showArt('crp-210')">CRP, Art.º 210.º</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text"><span class="row-label" style="color:var(--pur)">Supremo Tribunal Administrativo</span>Resolve conflitos entre cidadãos e a Administração Pública.<br><button type="button" class="law-btn pur" onclick="showArt('crp-212')">CRP, Art.º 212.º</button></div></div>
+        <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text"><span class="row-label" style="color:var(--pur)">Tribunal de Contas</span>Fiscaliza as despesas públicas.<br><button type="button" class="law-btn pur" onclick="showArt('crp-214')">CRP, Art.º 214.º</button></div></div>
+      </div>
+      <div class="legal">Base Legal: Constituição da República Portuguesa, Art.º 202.º a 224.º</div>
+    </div>
+  </div>
+
+
+  <!-- 12-NEW HIERARQUIA DAS FONTES DE DIREITO -->
+  <div class="slide s-std" data-index="12">
+    <div class="hdr" style="background:var(--nav)"><h2>Hierarquia das Fontes de Direito</h2></div>
+    <div class="body">
+      <div class="intro-box" style="background:var(--nav)">As normas jurídicas estão organizadas numa hierarquia: uma norma de nível inferior não pode contrariar uma de nível superior. Esta hierarquia está consagrada no art.º&nbsp;112.º da CRP.</div>
+      <div class="nota" style="background:#EAF4FB;border-color:#1a56a0"><strong>Direito da União Europeia: uma relação complexa:</strong> Portugal, como Estado-membro da UE desde 1986, está vinculado pelo direito europeu. Os regulamentos da UE aplicam-se diretamente; as diretivas têm de ser transpostas por lei nacional.<br><br>O direito da UE tem primazia sobre a legislação ordinária (leis e decretos-lei), mas <strong>não é superior à CRP de forma absoluta</strong>: o art.º&nbsp;8.º, n.º&nbsp;4 da CRP só receciona o direito europeu <em>«com respeito pelos princípios fundamentais do Estado de direito democrático»</em>. O próprio TUE obriga a UE a respeitar a identidade constitucional dos Estados-membros.<br><button type="button" class="law-btn" onclick="showArt('tue-4-2')">TUE, Art.º 4.º, n.º 2 — Identidade constitucional</button><br><button type="button" class="law-btn" onclick="showArt('crp-8')">CRP, Art.º 8.º: Direito internacional e europeu</button></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Nível 1: Constituição da República Portuguesa</span>Lei fundamental do Estado. Todas as demais normas lhe estão subordinadas. Nenhuma lei pode contrariar o que nela está consagrado.<br><button type="button" class="law-btn" onclick="showArt('crp-112')">CRP, Art.º 112.º: Atos normativos</button></div></div>
+      <div class="row" style="padding-left:18px"><div class="row-bar" style="background:var(--red)"></div><div class="row-text"><span class="row-label" style="color:var(--red)">Nível 2: Leis da Assembleia da República</span>Aprovadas pelos 230 deputados eleitos. Podem regular qualquer matéria. Exemplo: Código do Trabalho.<br><button type="button" class="law-btn red" onclick="showArt('crp-112')">CRP, Art.º 161.º e 164.º</button>&nbsp;<button type="button" class="law-btn red" onclick="showArt('lei-7-2009')">Lei n.º 7/2009: Código do Trabalho</button></div></div>
+      <div class="row" style="padding-left:18px"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Nível 3: Decretos-Lei do Governo</span>Aprovados em Conselho de Ministros. Têm força de lei, mas não podem invadir a reserva absoluta da Assembleia. Exemplo: Regime Geral das Contraordenações.<br><button type="button" class="law-btn grn" onclick="showArt('crp-112')">CRP, Art.º 198.º</button>&nbsp;<button type="button" class="law-btn grn" onclick="showArt('rgco-1')">DL n.º 433/82: Regime Geral das Contraordenações</button></div></div>
+      <div class="row" style="padding-left:36px"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text"><span class="row-label" style="color:var(--ora)">Nível 4: Portarias · Decretos Regulamentares · Despachos</span>Regulamentam os detalhes de execução das leis: procedimentos, formulários, prazos. Não podem criar obrigações não previstas na lei que regulamentam.<br><button type="button" class="law-btn ora" onclick="showArt('crp-112')">CRP, Art.º 112.º, n.º 6 e 7</button></div></div>
+      <div class="nota" style="margin-top:14px"><strong>Estado de Direito</strong> (em alemão <em>Rechtsstaat</em>, conceito que inspirou a CRP; em inglês <em>rule of law</em> no direito anglo-saxónico) é um princípio constitucional com várias dimensões, todas consagradas no art.º&nbsp;2.º da CRP:<br><br><strong>Legalidade:</strong> o Estado só pode agir dentro do que a lei permite.<br><strong>Direitos fundamentais:</strong> os direitos dos cidadãos são reconhecidos e protegidos contra o arbítrio do Estado.<br><strong>Segurança jurídica:</strong> a lei é clara, estável e previsível; a retroatividade prejudicial é proibida.<br><strong>Controlo jurisdicional:</strong> os cidadãos podem recorrer a tribunais independentes contra atos ilegais do Estado.<br><strong>Separação de poderes:</strong> nenhum órgão concentra todos os poderes.<br><br>Atenção: <em>law and order</em> (ordem pública) não é o mesmo. Refere-se à manutenção da segurança e ao combate à criminalidade, não a um princípio constitucional. Pode existir "ordem" imposta pela força sem respeito pelos direitos fundamentais.<br><button type="button" class="law-btn" onclick="showArt('crp-111')">CRP, Art.º 111.º: Separação de poderes</button></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 8.º, n.º 4 (receção do direito europeu) | Art.º 2.º (Estado de Direito) | Art.º 111.º (separação de poderes) | Art.º 112.º (hierarquia normativa) | Art.º 277.º ss. (fiscalização da constitucionalidade) | TUE, Art.º 4.º, n.º 2 (identidade constitucional dos Estados-membros)</div>
+  </div>
+
+  <!-- 13-NEW ATOS LEGISLATIVOS E ATOS ADMINISTRATIVOS -->
+  <div class="slide s-std" data-index="13">
+    <div class="hdr" style="background:var(--nav)"><h2>Atos Legislativos e Atos Administrativos</h2></div>
+    <div class="body">
+      <div class="two-col">
+        <div class="block-card">
+          <div class="block-hdr" style="background:var(--nav)">Ato Legislativo</div>
+          <div class="block-body">
+            <div class="block-item"><strong>O que é:</strong> norma geral e abstrata que vincula todos os cidadãos e entidades de forma indistinta</div>
+            <div class="block-item"><strong>Quem faz:</strong> Assembleia da República (lei) ou Governo (decreto-lei)</div>
+            <div class="block-item"><strong>Exemplo:</strong> a lei que fixa a velocidade máxima em autoestrada: aplica-se a todos os condutores<br><button type="button" class="law-btn" onclick="showArt('crp-112')">CRP, Art.º 112.º</button></div>
+          </div>
+        </div>
+        <div class="block-card">
+          <div class="block-hdr" style="background:var(--pur)">Ato Administrativo</div>
+          <div class="block-body">
+            <div class="block-item"><strong>O que é:</strong> decisão de autoridade que produz efeitos jurídicos numa situação individual e concreta</div>
+            <div class="block-item"><strong>Quem faz:</strong> órgão da Administração Pública (câmara, ministério, instituto público…)</div>
+            <div class="block-item"><strong>Exemplo:</strong> a câmara defere ou indefere um pedido de licença de construção: decisão dirigida àquele requerente<br><button type="button" class="law-btn pur" onclick="showArt('cpa-148')">CPA (DL n.º 4/2015), Art.º 148.º</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec-title" style="color:var(--nav);margin-top:4px">Exemplos de atos administrativos</div>
+      <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text">Coima por infração rodoviária · Admissão em concurso público · Autorização de estabelecimento · Sanção disciplinar em escola pública<br><button type="button" class="law-btn pur" onclick="showArt('cpa-148')">CPA (DL n.º 4/2015), Art.º 148.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Como impugnar um ato administrativo?</span>Reclamação graciosa (mesmo órgão) · Recurso hierárquico (superior) · Ação administrativa no Tribunal Administrativo, ao abrigo do Código de Processo nos Tribunais Administrativos<br><button type="button" class="law-btn grn" onclick="showArt('cpta')">Lei n.º 15/2002: CPTA</button></div></div>
+      <div class="nota"><strong>Multa ou coima? São sanções diferentes.</strong><br>A <strong>multa</strong> é uma sanção <em>penal</em>, aplicada em processo criminal pelo tribunal. A <strong>coima</strong> é uma sanção <em>administrativa</em>, aplicada em processo de contraordenação: numa infração que a lei não qualifica como crime. O excesso de velocidade é uma contraordenação: a sanção é uma <em>coima</em>, não uma multa.<br><button type="button" class="law-btn" onclick="showArt('rgco-1')">DL n.º 433/82: Regime Geral das Contraordenações, Art.º 1.º</button>&nbsp;<button type="button" class="law-btn red" onclick="showArt('cp-47')">Código Penal (DL n.º 400/82), Art.º 47.º: Multa</button></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 266.º e 268.º | DL n.º 4/2015 (CPA), Art.º 148.º | DL n.º 433/82 (Regime Geral das Contraordenações) | Lei n.º 15/2002 (CPTA)</div>
+  </div>
+
+  <!-- 14-NEW O PROCESSO LEGISLATIVO -->
+  <div class="slide s-std" data-index="14">
+    <div class="hdr" style="background:var(--grn)"><h2>O Processo Legislativo</h2></div>
+    <div class="body">
+      <div class="intro-box" style="background:var(--grn)">A produção de uma lei obedece a um procedimento formal com fases sucessivas. O processo pode ser iniciado por mais do que uma entidade.<br><button type="button" class="law-btn" style="background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4)" onclick="showArt('crp-167')">CRP, Art.º 167.º — Iniciativa legislativa</button></div>
+      <div class="two-col">
+        <div class="block-card"><div class="block-hdr" style="background:var(--nav)">Quem pode propor uma lei?</div><div class="block-body"><div class="block-item">Deputados e grupos parlamentares</div><div class="block-item">Governo (proposta de lei à Assembleia)</div><div class="block-item">Cidadãos, mediante 35 000 assinaturas<br><button type="button" class="law-btn" onclick="showArt('lei-17-2003')">Lei n.º 17/2003 — Iniciativa Legislativa dos Cidadãos</button></div></div></div>
+        <div class="block-card"><div class="block-hdr" style="background:var(--nav)">As 5 fases</div><div class="block-body">
+          <div class="block-item"><strong>1. Iniciativa</strong><br>Apresentação do texto à Mesa da Assembleia da República</div>
+          <div class="block-item"><strong>2. Comissão</strong><br>Debate e votação na especialidade, artigo a artigo<br><button type="button" class="law-btn" onclick="showArt('crp-168')">CRP, Art.º 168.º</button></div>
+          <div class="block-item"><strong>3. Plenário</strong><br>Votação final global; regra geral, maioria simples</div>
+          <div class="block-item"><strong>4. Promulgação</strong><br>O Presidente autentica o processo e ordena a publicação<br><button type="button" class="law-btn" onclick="showArt('crp-136')">CRP, Art.º 136.º</button></div>
+          <div class="block-item"><strong>5. Publicação</strong><br>Diário da República; entra em vigor na data fixada ou ao 5.º dia<br><button type="button" class="law-btn" onclick="showArt('lei-74-98')">Lei n.º 74/98 — Lei Formulário, Art.º 2.º</button></div>
+        </div></div>
+      </div>
+      <div class="nota"><strong>O que significa promulgar?</strong> Do latim promulgare (tornar público). O Presidente não aprova o conteúdo da lei: certifica que o processo constitucional foi seguido e ordena a publicação. Se discordar, pode exercer <strong>veto político</strong> (devolve à Assembleia com mensagem fundamentada) ou solicitar <strong>fiscalização preventiva</strong> ao Tribunal Constitucional. Se a Assembleia confirmar por maioria absoluta (leis ordinárias) ou dois terços (leis orgânicas), a promulgação torna-se obrigatória.<br><button type="button" class="law-btn ora" onclick="showArt('crp-136')">CRP, Art.º 136.º — Veto e promulgação</button>&nbsp;<button type="button" class="law-btn ora" onclick="showArt('crp-278')">CRP, Art.º 278.º — Fiscalização preventiva</button></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 167.º (iniciativa) | Art.º 168.º (especialidade) | Art.º 136.º (veto e promulgação) | Art.º 278.º (fiscalização preventiva) | Lei n.º 17/2003 (Iniciativa Legislativa dos Cidadãos) | Lei n.º 74/98 (Lei Formulário)</div>
+  </div>
+  
+
+
+  <div class="slide s-dark" data-index="pl0">
+    <div class="eyebrow">Poder Local</div>
+    <h2>O Poder Local</h2>
+    <div class="sub">A administração autárquica mais próxima dos cidadãos.</div>
+    <div class="stats">
+      <div class="stat-box"><span class="stat-n">308</span><span class="stat-l">Municípios</span></div>
+      <div class="stat-box"><span class="stat-n">3092</span><span class="stat-l">Freguesias</span></div>
+      <div class="stat-box"><span class="stat-n">2</span><span class="stat-l">Regiões Autónomas</span></div>
+    </div>
+    <div class="legal-dark">Órgãos eleitos a cada 4 anos, nas eleições autárquicas.</div>
+    <div class="legal-dark">Base Legal: CRP, Art.º 235.º a 262.º | Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais)</div>
+  </div>
+
+  <div class="slide s-std" data-index="pl1">
+    <div class="hdr" style="background:var(--nav)"><h2>Autarquias Locais: Estrutura</h2></div>
+    <div class="body">
+      <p style="color:var(--gry);font-size:clamp(.9rem,3.5vw,1.05rem);margin-bottom:18px;line-height:1.55">As autarquias locais são pessoas coletivas territoriais com órgãos representativos próprios. Os seus órgãos são eleitos a cada 4 anos, nas eleições autárquicas.<br><button type="button" class="law-btn" onclick="showArt('crp-236')">CRP, Art.º 236.º</button></p>
+      <div class="two-col">
+        <div class="block-card"><div class="block-hdr" style="background:var(--nav)">Municípios (308)</div><div class="block-body"><div class="block-item">Câmara Municipal (executivo)</div><div class="block-item">Assembleia Municipal (deliberativo)</div></div></div>
+        <div class="block-card"><div class="block-hdr" style="background:var(--grn)">Freguesias (3092)</div><div class="block-body"><div class="block-item">Junta de Freguesia (executivo)</div><div class="block-item">Assembleia de Freguesia (deliberativo)</div></div></div>
+      </div>
+      <div class="row" style="margin-top:14px"><div class="row-bar" style="background:#5B7FA6"></div><div class="row-text"><span class="row-label" style="color:#5B7FA6">Regiões Administrativas</span>Previstas na Constituição para Portugal continental — ainda não criadas.</div></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 236.º | Lei n.º 75/2013, Art.º 2.º</div>
+  </div>
+
+  <div class="slide s-std" data-index="pl2">
+    <div class="hdr" style="background:var(--nav)"><h2>Municípios</h2></div>
+    <div class="body">
+      <p style="color:var(--gry);font-size:clamp(.9rem,3.5vw,1.05rem);margin-bottom:16px;line-height:1.55"><strong>Atuam para garantir os interesses da população residente na circunscrição do concelho.</strong></p>
+      <div class="two-col">
+        <div class="block-card"><div class="block-hdr" style="background:var(--nav)"><span class="block-label">Órgão Executivo</span>Câmara Municipal</div><div class="block-body"><div class="block-item">Elabora e executa o plano de atividades e o orçamento municipal<br><button type="button" class="law-btn" onclick="showArt('l75-33')">Lei n.º 75/2013, Art.º 33.º</button></div><div class="block-item">Apoia e realiza atividades de interesse para a população<br><button type="button" class="law-btn" onclick="showArt('l75-23')">Lei n.º 75/2013, Art.º 23.º</button></div><div class="block-item">Presidente da Câmara e Vereadores (eleitos nas autárquicas)<br><button type="button" class="law-btn" onclick="showArt('crp-252')">CRP, Art.º 252.º</button></div></div></div>
+        <div class="block-card"><div class="block-hdr" style="background:var(--red)"><span class="block-label">Órgão Deliberativo</span>Assembleia Municipal</div><div class="block-body"><div class="block-item">Fiscaliza a ação da Câmara Municipal<br><button type="button" class="law-btn" onclick="showArt('l75-25')">Lei n.º 75/2013, Art.º 25.º</button></div><div class="block-item">Delibera sobre os assuntos de interesse para o Município<br><button type="button" class="law-btn" onclick="showArt('l75-25')">Lei n.º 75/2013, Art.º 25.º</button></div><div class="block-item">Presidentes de Junta de Freguesia e membros eleitos (maioria)<br><button type="button" class="law-btn" onclick="showArt('l75-42')">Lei n.º 75/2013, Art.º 42.º</button></div></div></div>
+      </div>
+    </div>
+    <div class="legal">Base Legal: Lei n.º 75/2013, Art.º 2.º e 5.º | CRP, Art.º 250.º a 258.º</div>
+  </div>
+
+  <div class="slide s-std" data-index="15">
+    <div class="hdr" style="background:var(--grn)"><h2>Freguesias</h2></div>
+    <div class="body">
+      <p style="color:var(--gry);font-size:clamp(.9rem,3.5vw,1.05rem);margin-bottom:16px;line-height:1.55">Atuam, dentro do território municipal, para garantir os interesses da população residente em cada circunscrição paroquial. São as estruturas governativas <strong>mais próximas da população</strong>.</p>
+      <div class="two-col">
+        <div class="block-card"><div class="block-hdr" style="background:var(--grn)"><span class="block-label">Órgão Executivo</span>Junta de Freguesia</div><div class="block-body"><div class="block-item">Elabora e executa o plano de atividades e o orçamento<br><button type="button" class="law-btn grn" onclick="showArt('l75-16')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 16.º</button></div><div class="block-item">Apoia e realiza atividades de interesse para a população. Colabora com a Câmara Municipal.<br><button type="button" class="law-btn grn" onclick="showArt('l75-7')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 7.º</button></div><div class="block-item">Presidente da Junta e Vogais (eleitos nas autárquicas)<br><button type="button" class="law-btn grn" onclick="showArt('crp-261')">CRP, Art.º 261.º</button></div></div></div>
+        <div class="block-card"><div class="block-hdr" style="background:#0E5F38"><span class="block-label">Órgão Deliberativo</span>Assembleia de Freguesia</div><div class="block-body"><div class="block-item">É responsável por fiscalizar a ação da Junta de Freguesia<br><button type="button" class="law-btn " onclick="showArt('l75-13')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 13.º</button></div><div class="block-item">Delibera sobre todos os assuntos de interesse para a freguesia<br><button type="button" class="law-btn " onclick="showArt('l75-13')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 13.º</button></div><div class="block-item">Membros eleitos diretamente pelos cidadãos da freguesia<br><button type="button" class="law-btn " onclick="showArt('crp-260')">CRP, Art.º 260.º</button></div></div></div>
+      </div>
+    </div>
+    <div class="legal">Base Legal: Lei n.º 75/2013, Art.º 2.º e 6.º | CRP, Art.º 259.º a 262.º</div>
+  </div>
+
+<div class="slide s-std" data-index="16">
+    <div class="hdr" style="background:var(--nav)"><h2>Competências Municipais: Educação</h2></div>
+    <div class="body">
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Pré-Escolar (Jardim de Infância)</span>Construção, manutenção e apetrechamento dos estabelecimentos de educação pré-escolar.<br><button type="button" class="law-btn " onclick="showArt('dl30-3')">DL n.º 30/2015 (Transferência de Competências em Educação)</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">1.º CEB (1.º ao 4.º ano)</span>Construção, manutenção e apetrechamento das escolas do 1.º Ciclo do Ensino Básico.<br><button type="button" class="law-btn " onclick="showArt('dl30-3')">DL n.º 30/2015 (Transferência de Competências em Educação)</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Transportes Escolares</span>Organização e financiamento dos transportes para todos os níveis de ensino não superior.<br><button type="button" class="law-btn " onclick="showArt('dl30-3')">DL n.º 30/2015 (Transferência de Competências em Educação), Art.º 3.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Refeições Escolares</span>Gestão dos refeitórios escolares do pré-escolar e do 1.º CEB.<br><button type="button" class="law-btn " onclick="showArt('dl30-3')">DL n.º 30/2015 (Transferência de Competências em Educação), Art.º 3.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">AEC</span>Atividades de Enriquecimento Curricular: inglês, música e expressão motora no 1.º CEB.<br><button type="button" class="law-btn " onclick="showArt('dl30-4')">DL n.º 30/2015 (Transferência de Competências em Educação), Art.º 4.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais) | Decreto-Lei n.º 30/2015 (Transferência de Competências em Educação)</div>
+  </div>
+
+<div class="slide s-std" data-index="17">
+    <div class="hdr" style="background:var(--nav)"><h2>Competências Municipais: Outras Áreas</h2></div>
+    <div class="body">
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Ambiente e Saneamento</span>Recolha e tratamento de resíduos sólidos urbanos; abastecimento de água e saneamento básico; gestão de parques e jardins públicos.<br><button type="button" class="law-btn grn" onclick="showArt('l75-23')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 23.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Infraestruturas e Urbanismo</span>Construção e manutenção de estradas e arruamentos municipais; licenciamento de obras; reabilitação urbana e habitação.<br><button type="button" class="law-btn " onclick="showArt('l75-23')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 23.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text"><span class="row-label" style="color:var(--ora)">Ação Social e Saúde</span>Apoio a IPSS e equipamentos sociais; centros de saúde; apoio a idosos, crianças e famílias em situação de vulnerabilidade.<br><button type="button" class="law-btn ora" onclick="showArt('l75-23')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 23.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text"><span class="row-label" style="color:var(--pur)">Cultura e Desporto</span>Gestão de bibliotecas municipais, museus e pavilhões desportivos; promoção de festivais, feiras e eventos culturais.<br><button type="button" class="law-btn pur" onclick="showArt('l75-23')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 23.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--tea)"></div><div class="row-text"><span class="row-label" style="color:var(--tea)">Desenvolvimento Local</span>Elaboração do Plano Diretor Municipal (PDM); licenciamento de atividades económicas; promoção do Orçamento Participativo.<br><button type="button" class="law-btn " onclick="showArt('l75-65')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 65.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais) | Lei n.º 50/2018 (Descentralização de Competências)</div>
+  </div>
+
+<div class="slide s-std" data-index="18">
+    <div class="hdr" style="background:var(--nav)"><h2>Como Participar no Poder Local?</h2></div>
+    <div class="body">
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Voto nas Eleições Autárquicas</span>Eleger os membros da Câmara Municipal, da Assembleia Municipal, da Junta de Freguesia e da Assembleia de Freguesia.<br><button type="button" class="law-btn " onclick="showArt('crp-239')">CRP, Art.º 239.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text"><span class="row-label" style="color:var(--red)">Participar nas Assembleias</span>Qualquer cidadão pode assistir e intervir nas assembleias municipais e de freguesia, colocando questões e fazendo sugestões.<br><button type="button" class="law-btn red" onclick="showArt('crp-240')">CRP, Art.º 240.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Orçamento Participativo</span>Propor projetos para o município e votar nas propostas apresentadas pela comunidade para utilização do orçamento municipal.<br><button type="button" class="law-btn grn" onclick="showArt('l75-65')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 65.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text"><span class="row-label" style="color:var(--ora)">Petições e Iniciativas</span>Apresentar petições à Câmara Municipal, à Assembleia Municipal ou à Junta de Freguesia sobre assuntos de interesse local.<br><button type="button" class="law-btn ora" onclick="showArt('crp-52')">CRP, Art.º 52.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 48.º, 52.º e 240.º | Lei n.º 75/2013, Art.º 65.º</div>
+  </div>
+
+  <!-- A: COMO SABER ONDE VOTAR -->
+  <div class="slide s-std" data-index="20">
+    <div class="hdr" style="background:var(--nav)"><h2>Como saber onde votar?</h2></div>
+    <div class="body">
+      <div class="intro-box" style="background:var(--nav)">O recenseamento eleitoral é <strong>automático</strong> para todos os cidadãos portugueses com Cartão de Cidadão. A inscrição é provisória aos 17 anos e torna-se <strong>definitiva aos 18</strong>, idade a partir da qual se pode votar.</div>
+
+      <div class="sec-title" style="color:var(--nav)">Para saber o seu local de voto</div>
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Portal do Eleitor</span>Aceda a <strong>www.portaldoeleitor.pt</strong> e introduza o seu número de identificação civil (Cartão de Cidadão).<br><button type="button" class="law-btn" onclick="window.open('https://www.portaldoeleitor.pt','_blank')">Abrir portaldoeleitor.pt ↗</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text"><span class="row-label" style="color:var(--red)">Junta de Freguesia</span>Dirija-se pessoalmente ou contacte por telefone a Junta de Freguesia da sua área de residência.</div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">No dia das eleições</span>Leve o <strong>Cartão de Cidadão</strong> (ou passaporte). Os locais de voto estão identificados nas ruas e publicados nos jornais e sites das câmaras municipais.</div></div>
+      <div class="row"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text"><span class="row-label" style="color:var(--ora)">Direito de voto a partir dos 18 anos</span>O recenseamento é feito aos 17, mas só se pode votar após completar 18 anos.<br><button type="button" class="law-btn ora" onclick="showArt('crp-49')">CRP, Art.º 49.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 49.º | Lei n.º 13/1999 (Lei do Recenseamento Eleitoral) | Lei Orgânica n.º 1/2001 (Lei Eleitoral para as Autarquias Locais)</div>
+  </div>
+
+  <!-- B: NIF vs NIC -->
+  <div class="slide s-std" data-index="21">
+    <div class="hdr" style="background:var(--nav)"><h2>NIF e Número de Identificação Civil</h2></div>
+    <div class="body">
+      <p style="color:var(--gry);font-size:clamp(.9rem,3.5vw,1.05rem);margin-bottom:14px;line-height:1.55">Ambos os números constam no <strong>Cartão de Cidadão</strong>, mas servem finalidades diferentes.</p>
+
+      <!-- NIC -->
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:12px">
+        <div style="background:var(--nav);padding:12px 18px">
+          <div style="font-size:clamp(.62rem,2.2vw,.72rem);letter-spacing:.1em;font-weight:700;text-transform:uppercase;color:#8ABBE0;margin-bottom:3px">Identificação Civil</div>
+          <div style="font-size:clamp(1rem,4.5vw,1.3rem);font-weight:700;color:#fff;font-family:'Playfair Display',serif">NIC: Número de Identificação Civil</div>
+        </div>
+        <div style="background:var(--lig);padding:14px 18px;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:clamp(.88rem,3.5vw,1rem);color:var(--dar);line-height:1.55">📍 <strong>Onde está:</strong> frente do Cartão de Cidadão, no campo «Número»</div>
+          <div style="font-size:clamp(.88rem,3.5vw,1rem);color:var(--dar);line-height:1.55">🏛 <strong>Emitido pelo IRN</strong> (Instituto dos Registos e do Notariado)</div>
+          <div style="font-size:clamp(.88rem,3.5vw,1rem);color:var(--dar);line-height:1.55">🗳 <strong>Para que serve:</strong> identificar o cidadão perante o Estado; necessário para votar, abrir processo no Tribunal, aceder ao SNS com o cartão de utente e assinar documentos oficiais</div>
+        </div>
+      </div>
+
+      <!-- NIF -->
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:12px">
+        <div style="background:var(--red);padding:12px 18px">
+          <div style="font-size:clamp(.62rem,2.2vw,.72rem);letter-spacing:.1em;font-weight:700;text-transform:uppercase;color:#FFCCCC;margin-bottom:3px">Identificação Fiscal</div>
+          <div style="font-size:clamp(1rem,4.5vw,1.3rem);font-weight:700;color:#fff;font-family:'Playfair Display',serif">NIF: Número de Identificação Fiscal</div>
+        </div>
+        <div style="background:var(--acc);padding:14px 18px;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:clamp(.88rem,3.5vw,1rem);color:var(--dar);line-height:1.55">📍 <strong>Onde está:</strong> verso do Cartão de Cidadão, no campo «NIF»</div>
+          <div style="font-size:clamp(.88rem,3.5vw,1rem);color:var(--dar);line-height:1.55">🏛 <strong>Emitido pela AT</strong> (Autoridade Tributária e Aduaneira, também chamada Finanças)</div>
+          <div style="font-size:clamp(.88rem,3.5vw,1rem);color:var(--dar);line-height:1.55">🧾 <strong>Para que serve:</strong> identificar o contribuinte; obrigatório para pedir fatura em qualquer compra, entregar a declaração de IRS, celebrar contratos de trabalho ou arrendamento, abrir conta bancária e receber rendimentos</div>
+        </div>
+      </div>
+
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Em resumo</span>O <strong>NIC</strong> identifica-o como cidadão. O <strong>NIF</strong> identifica-o como contribuinte. O Cartão de Cidadão tem os dois.<br><button type="button" class="law-btn grn" onclick="window.open('https://www.irn.mj.pt','_blank')">IRN: Cartão de Cidadão ↗</button>&nbsp;<button type="button" class="law-btn red" onclick="window.open('https://www.portaldasfinancas.gov.pt','_blank')">Portal das Finanças ↗</button></div></div>
+    </div>
+    <div class="legal">Base Legal: Lei n.º 7/2007 (Cartão de Cidadão) | Decreto-Lei n.º 14/2013 (Número de Identificação Fiscal)</div>
+  </div>
+
+  <!-- C: PARTICIPAR NO PODER LOCAL NA PRATICA -->
+  <div class="slide s-std" data-index="22">
+    <div class="hdr" style="background:var(--grn)"><h2>Participar no Poder Local: na prática</h2></div>
+    <div class="body">
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">1. Assistir às assembleias</span>As reuniões da Assembleia Municipal e de Freguesia são <strong>públicas e abertas a todos</strong>. Basta aparecer: qualquer cidadão pode intervir e colocar questões.<br><button type="button" class="law-btn" onclick="showArt('crp-240')">CRP, Art.º 240.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text"><span class="row-label" style="color:var(--red)">2. Apresentar uma petição</span>Escreva um documento com a sua proposta ou reclamação → entregue pessoalmente ou por email na <strong>Câmara Municipal</strong> ou <strong>Junta de Freguesia</strong>. Tem direito a resposta em prazo razoável.<br><button type="button" class="law-btn red" onclick="showArt('crp-52-1')">CRP, Art.º 52.º n.º 1</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">3. Orçamento Participativo</span>Aceda ao site do município → procure «Orçamento Participativo» → registe-se → submeta uma proposta → vote nas propostas existentes.<br><button type="button" class="law-btn grn" onclick="showArt('l75-65')">Lei n.º 75/2013 (Regime Jurídico das Autarquias Locais), Art.º 65.º</button></div></div>
+      <div class="row"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text"><span class="row-label" style="color:var(--ora)">4. Contactar eleitos</span>Os presidentes de Junta e vereadores têm horas de atendimento presencial e contactos públicos. Pode escrever-lhes por email ou redes sociais.</div></div>
+      <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text"><span class="row-label" style="color:var(--pur)">5. Consultas públicas</span>Quando o município elabora ou revê o PDM ou outros planos, abre <strong>períodos de consulta pública</strong>. Qualquer cidadão pode apresentar sugestões por escrito.</div></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 48.º, 52.º e 240.º | Lei n.º 75/2013, Art.º 65.º</div>
+  </div>
+
+
+  <!-- D: PARTICIPAR NA VIDA DEMOCRÁTICA ALÉM DE VOTAR -->
+  <div class="slide s-std" data-index="23">
+    <div class="hdr" style="background:var(--nav)"><h2>Participar na Vida Democrática</h2></div>
+    <div class="body">
+      <div class="intro-box" style="background:var(--nav)">Votar é apenas uma das formas de participar. A democracia vive também do envolvimento ativo dos cidadãos no dia a dia.</div>
+
+      <div class="row"><div class="row-bar" style="background:var(--nav)"></div><div class="row-text"><span class="row-label" style="color:var(--nav)">Filiar-se num partido político</span>Qualquer cidadão pode inscrever-se num partido e participar nas suas atividades, debater ideias e ajudar a definir propostas.<br><button type="button" class="law-btn" onclick="showArt('crp-51')">CRP, Art.º 51.º</button></div></div>
+
+      <div class="row"><div class="row-bar" style="background:var(--red)"></div><div class="row-text"><span class="row-label" style="color:var(--red)">Candidatar-se a cargos públicos</span>A partir dos 18 anos, qualquer cidadão pode candidatar-se a deputado, vereador, presidente de junta ou outros cargos eleitos.<br><button type="button" class="law-btn red" onclick="showArt('crp-50')">CRP, Art.º 50.º</button></div></div>
+
+      <div class="row"><div class="row-bar" style="background:var(--grn)"></div><div class="row-text"><span class="row-label" style="color:var(--grn)">Iniciativa legislativa popular</span>Um grupo de cidadãos pode propor uma lei à Assembleia da República, desde que reúna o número de assinaturas exigido por lei.<br><button type="button" class="law-btn grn" onclick="showArt('crp-167')">CRP, Art.º 167.º n.º 1</button></div></div>
+
+      <div class="row"><div class="row-bar" style="background:var(--ora)"></div><div class="row-text"><span class="row-label" style="color:var(--ora)">Participar em referendos</span>Quando o Estado convoca um referendo, todos os cidadãos recenseados podem votar diretamente sobre questões de interesse nacional.<br><button type="button" class="law-btn ora" onclick="showArt('crp-115')">CRP, Art.º 115.º</button></div></div>
+
+      <div class="row"><div class="row-bar" style="background:var(--pur)"></div><div class="row-text"><span class="row-label" style="color:var(--pur)">Acompanhar e fiscalizar os eleitos</span>Os debates parlamentares são transmitidos online em ar.parlamento.pt. Qualquer cidadão pode seguir, comentar e questionar os seus representantes.<br><button type="button" class="law-btn pur" onclick="window.open('https://ar.parlamento.pt','_blank')">Assembleia da República ↗</button></div></div>
+
+      <div class="row"><div class="row-bar" style="background:var(--tea)"></div><div class="row-text"><span class="row-label" style="color:var(--tea)">Associativismo e movimentos cívicos</span>Participar em associações, grupos de cidadãos, movimentos sociais ou organizações não governamentais é uma forma direta de influenciar a sociedade.<br><button type="button" class="law-btn" onclick="showArt('crp-46')">CRP, Art.º 46.º</button></div></div>
+    </div>
+    <div class="legal">Base Legal: CRP, Art.º 46.º, 48.º, 50.º, 51.º, 115.º e 167.º</div>
+  </div>
+
+  <!-- 20 SÍNTESE -->
+  <div class="slide s-sintese" data-index="19">
+    <div style="font-size:clamp(.62rem,2.5vw,.78rem);letter-spacing:.2em;color:#8ABBE0;text-transform:uppercase;font-weight:600;margin-bottom:14px">Síntese Final</div>
+    <div class="big">Ser cidadão<br>é participar.</div>
+    <div class="sint-row">A cidadania implica direitos, deveres e identidade perante a comunidade.</div>
+    <div class="sint-row">A participação cívica transforma a sociedade: inclui o voto, as petições, o associativismo e muito mais.</div>
+    <div class="sint-row">A democracia assenta na soberania popular, na separação de poderes e no Estado de Direito.</div>
+    <div class="sint-row">Os 4 órgãos de soberania (Presidente, Assembleia, Governo e Tribunais) garantem o equilíbrio do Estado.</div>
+    <div class="sint-row">O poder local (municípios e freguesias) é o governo mais próximo dos cidadãos.</div>
+    <div style="margin-top:18px;border-radius:12px;padding:18px 20px;background:var(--red);border-left:none;font-size:clamp(.95rem,4vw,1.15rem);color:#fff;line-height:1.65;font-style:italic">A democracia precisa de cidadãos informados, que pensam criticamente, que questionam, que exigem e que participam na vida da comunidade e do país. <strong>Uma opinião bem formada é um ato político.</strong></div>
+  </div>
+
+</div>
+
+<div id="controls">
+  <button class="btn-nav" id="btn-prev" disabled>&#8592;</button>
+  <button class="btn-nav" id="btn-index" onclick="go(1)" title="Índice" style="font-size:.85rem;padding:10px 16px;min-width:auto;background:#2E6DA4;font-weight:600;letter-spacing:.03em">☰ Índice</button>
+  <span id="counter">1 / 20</span>
+  <button class="btn-nav" id="btn-next">&#8594;</button>
+</div>
+
+<script>
+  const slidesAll=document.querySelectorAll('.slide');
+  // Build ordered array: capa(0), index(1), content slides(2+)
+  // Map data-index attribute to DOM position
+  const slides=Array.from(slidesAll);
+  const total=slides.length;
+  let cur=0;
+  const bar=document.getElementById('progress-bar'),cnt=document.getElementById('counter'),bP=document.getElementById('btn-prev'),bN=document.getElementById('btn-next'),hint=document.getElementById('hint');
+  cnt.textContent='1 / '+(total-1);
+
+  // Map data-index value → DOM position
+  const idxMap={};
+  slides.forEach((s,pos)=>{ idxMap[s.dataset.index]=pos; });
+
+  function go(target){
+    // target can be a DOM position (number) or a data-index value
+    let n;
+    if(typeof target==='number' && target>=0 && target<total){
+      n=target;
+    } else {
+      // data-index value passed from index buttons
+      n=idxMap[String(target)];
+      if(n===undefined)return;
+    }
+    if(n<0||n>=total)return;
+    const d=n>cur?1:-1;
+    const prevSlide=slides[cur];
+    prevSlide.classList.remove('active');
+    prevSlide.classList.add(d>0?'exit-left':'exit-right');
+    setTimeout(()=>prevSlide.classList.remove('exit-left','exit-right'),420);
+    cur=n; slides[cur].classList.add('active');
+    const b=slides[cur].querySelector('.body,.pscroll,.s-sintese');
+    if(b)b.scrollTop=0;
+    // Progress: skip index slide (pos 1) from count
+    const displayCur = cur<=1 ? cur : cur-1;
+    const displayTotal = total-1;
+    bar.style.width=((displayCur+1)/displayTotal*100)+'%';
+    cnt.textContent=(displayCur+1)+' / '+displayTotal;
+    bP.disabled=cur===0; bN.disabled=cur===total-1;
+    // Show index button when not on index
+    const idxBtn=document.getElementById('btn-index');
+    if(idxBtn) idxBtn.style.display = (cur===1)?'none':'block';
+  }
+  bP.addEventListener('click',()=>go(cur-1));
+  bN.addEventListener('click',()=>go(cur+1));
+  // Initialize counter and progress bar on load
+  cnt.textContent='1 / '+(total-1);
+  bar.style.width=(1/(total-1)*100)+'%';
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowDown')go(cur+1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp')go(cur-1);
+    if(e.key==='Escape'&&cur!==1)go(1);
+  });
+  let tx=null,ty=null;
+  document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(tx===null)return;
+    const dx=e.changedTouches[0].clientX-tx;
+    const dy=e.changedTouches[0].clientY-ty;
+    if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))go(dx<0?cur+1:cur-1);
+    tx=null;ty=null;
+  },{passive:true});
+  let gone=false;
+  function hideHint(){if(!gone){hint.classList.add('hidden');gone=true;}}
+  document.addEventListener('touchstart',hideHint,{passive:true});
+  document.addEventListener('click',hideHint);
+  setTimeout(()=>hint.classList.add('hidden'),4500);
+  bar.style.width=(1/total*100)+'%';
+  cnt.textContent='1 / '+(total-1);
+
+  const ARTS={"crp-12-79":{"t":"CRP — Direitos, Liberdades e Garantias (Art.º 12.º a 79.º)","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"PARTE I — DIREITOS E DEVERES FUNDAMENTAIS\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nPRINCÍPIOS GERAIS\n\nArt.º 12.º — Princípio da universalidade\n«Todos os cidadãos gozam dos direitos e estão sujeitos aos deveres consignados na Constituição.»\n\nArt.º 13.º — Princípio da igualdade\n«Todos os cidadãos têm a mesma dignidade social e são iguais perante a lei. Ninguém pode ser privilegiado, beneficiado, prejudicado, privado de qualquer direito ou isento de qualquer dever em razão de ascendência, sexo, raça, língua, território de origem, religião, convicções políticas ou ideológicas, instrução, situação económica, condição social ou orientação sexual.»\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nDIREITOS PESSOAIS\n\nArt.º 24.º — Direito à vida\n«1. A vida humana é inviolável.\n2. Em caso algum haverá pena de morte.»\n\nArt.º 25.º — Direito à integridade pessoal\n«1. A integridade moral e física das pessoas é inviolável.\n2. Ninguém pode ser submetido a tortura, nem a tratos ou penas cruéis, degradantes ou desumanos.»\n\nArt.º 26.º — Outros direitos pessoais\n«A todos são reconhecidos os direitos à identidade pessoal, ao desenvolvimento da personalidade, à capacidade civil, à cidadania, ao bom nome e reputação, à imagem, à palavra, à reserva da intimidade da vida privada e familiar e à protecção legal contra quaisquer formas de discriminação.»\n\nArt.º 27.º — Direito à liberdade e à segurança\n«1. Todos têm direito à liberdade e à segurança.\n2. Ninguém pode ser total ou parcialmente privado da liberdade, a não ser em consequência de sentença judicial condenatória pela prática de acto punido por lei com pena de prisão.»\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nDIREITOS DE EXPRESSÃO E PARTICIPAÇÃO\n\nArt.º 37.º — Liberdade de expressão e informação\n«Todos têm o direito de exprimir e divulgar livremente o seu pensamento pela palavra, pela imagem ou por qualquer outro meio, bem como o direito de informar, de se informar e de ser informados, sem impedimentos nem discriminações.»\n\nArt.º 45.º — Direito de reunião e de manifestação\n«1. Os cidadãos têm o direito de se reunir, pacificamente e sem armas, mesmo em lugares abertos ao público, sem necessidade de qualquer autorização.\n2. A todos os cidadãos é reconhecido o direito de manifestação.»\n\nArt.º 46.º — Liberdade de associação\n«Os cidadãos têm o direito de, livremente e sem dependência de qualquer autorização, constituir associações, desde que estas não se destinem a promover a violência e os respectivos fins não sejam contrários à lei penal.»\n\nArt.º 48.º — Participação na vida pública\n«1. Todos os cidadãos têm o direito de tomar parte na vida política e na direcção dos assuntos públicos do país, directamente ou por intermédio de representantes livremente eleitos.\n2. Todos os cidadãos têm o dever de participar na vida política e na direcção dos assuntos públicos do país.»\n\nArt.º 49.º — Direito de sufrágio\n«1. Têm direito de sufrágio todos os cidadãos maiores de dezoito anos, ressalvadas as incapacidades previstas na lei geral.\n2. O sufrágio é pessoal e intransmissível, constituindo o seu exercício um dever cívico.»\n\nArt.º 52.º — Direito de petição e acção popular\n«Todos os cidadãos têm o direito de apresentar, individual ou colectivamente, aos órgãos de soberania petições, queixas, reclamações ou quaisquer outras representações para defesa dos seus direitos, da Constituição, das leis ou do interesse geral.»\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nDIREITOS ECONÓMICOS, SOCIAIS E CULTURAIS\n\nArt.º 58.º — Direito ao trabalho\n«1. Todos têm direito ao trabalho.\n2. Para assegurar o direito ao trabalho, incumbe ao Estado a obrigação de executar políticas de pleno emprego e apoiar a criação de emprego.»\n\nArt.º 59.º — Direitos dos trabalhadores (selecção)\n«Todos os trabalhadores, sem distinção de idade, sexo, raça, cidadania, território de origem, religião, convicções políticas ou ideológicas, têm direito: a) À retribuição do trabalho, segundo a quantidade, natureza e qualidade, observando-se o princípio de que para trabalho igual salário igual; b) A um limite máximo da jornada de trabalho; c) A férias periódicas pagas; d) À assistência material, quando involuntariamente se encontrem em situação de desemprego.»\n\nArt.º 63.º — Segurança social e solidariedade\n«1. Todos têm direito à segurança social.\n2. Incumbe ao Estado organizar, coordenar e subsidiar um sistema de segurança social unificado e descentralizado.»\n\nArt.º 64.º — Saúde\n«1. Todos têm direito à protecção da saúde e o dever de a defender e promover.\n2. O direito à protecção da saúde é realizado através de um serviço nacional de saúde universal e geral e, tendo em conta as condições económicas e sociais dos cidadãos, tendencialmente gratuito.»\n\nArt.º 65.º — Habitação\n«1. Todos têm direito, para si e para a sua família, a uma habitação de dimensão adequada, em condições de higiene e conforto e que preserve a intimidade pessoal e a privacidade familiar.»\n\nArt.º 66.º — Ambiente e qualidade de vida\n«1. Todos têm direito a um ambiente de vida humano, sadio e ecologicamente equilibrado e o dever de o defender.»\n\nArt.º 73.º — Educação e cultura\n«1. Todos têm direito à educação e à cultura.»\n\nArt.º 74.º — Ensino\n«1. Todos têm direito ao ensino com garantia do direito à igualdade de oportunidades de acesso e êxito escolar.»"},"crp-12":{"t":"CRP — Art.º 12.º — Princípio da universalidade","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Todos os cidadãos gozam dos direitos e estão sujeitos aos deveres consignados na Constituição.\n\n2. As pessoas colectivas gozam dos direitos e estão sujeitas aos deveres compatíveis com a sua natureza.»"},"crp-4":{"t":"CRP — Art.º 4.º — Cidadania portuguesa","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«São cidadãos portugueses todos aqueles que como tal sejam considerados pela lei ou por convenção internacional.»"},"crp-1-11":{"t":"CRP — Art.º 1.º a 11.º — Princípios Fundamentais","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 1.º — «Portugal é uma República soberana, baseada na dignidade da pessoa humana e na vontade popular e empenhada na construção de uma sociedade livre, justa e solidária.»\n\nArt.º 2.º — «A República Portuguesa é um Estado de direito democrático, baseado na soberania popular, no pluralismo de expressão e organização política democráticas, no respeito e na garantia de efectivação dos direitos e liberdades fundamentais e na separação e interdependência de poderes, visando a realização da democracia económica, social e cultural e o aprofundamento da democracia participativa.»\n\nArt.º 3.º — «A soberania, una e indivisível, reside no povo, que a exerce segundo as formas previstas na Constituição.»"},"crp-2":{"t":"CRP — Art.º 2.º — Estado de direito democrático","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«A República Portuguesa é um Estado de direito democrático, baseado na soberania popular, no pluralismo de expressão e organização política democráticas, no respeito e na garantia de efectivação dos direitos e liberdades fundamentais e na separação e interdependência de poderes, visando a realização da democracia económica, social e cultural e o aprofundamento da democracia participativa.»"},"crp-2-3":{"t":"CRP — Art.º 2.º e 3.º — Estado democrático e soberania popular","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 2.º — «A República Portuguesa é um Estado de direito democrático, baseado na soberania popular, no pluralismo de expressão e organização política democráticas, no respeito e na garantia de efectivação dos direitos e liberdades fundamentais e na separação e interdependência de poderes.»\n\nArt.º 3.º — «A soberania, una e indivisível, reside no povo, que a exerce segundo as formas previstas na Constituição.»"},"crp-3":{"t":"CRP — Preâmbulo e Art.º 3.º — Soberania popular","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Preâmbulo — «A Assembleia Constituinte afirma a decisão do povo português de defender a independência nacional, de garantir os direitos fundamentais dos cidadãos, de estabelecer os princípios basilares da democracia, de assegurar o primado do Estado de Direito democrático e de abrir caminho para uma sociedade socialista.»\n\nArt.º 3.º — «A soberania, una e indivisível, reside no povo, que a exerce segundo as formas previstas na Constituição.»"},"crp-108":{"t":"CRP — Parte III — Organização do Poder Político (Art.º 108.º ss.)","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 108.º — «O poder político pertence ao povo e é exercido nos termos da Constituição.»\n\nArt.º 109.º — «A participação directa e activa de homens e mulheres na vida política constitui condição e instrumento fundamental de consolidação do sistema democrático, devendo a lei promover a igualdade no exercício dos direitos cívicos e políticos e a não discriminação em função do sexo no acesso a cargos políticos.»\n\nArt.º 110.º — «São órgãos de soberania o Presidente da República, a Assembleia da República, o Governo e os Tribunais.»"},"crp-113":{"t":"CRP — Art.º 113.º — Princípios gerais do direito eleitoral","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. O sufrágio directo, secreto e periódico constitui a regra geral de designação dos titulares dos órgãos electivos da soberania, das regiões autónomas e do poder local.\n\n2. O recenseamento eleitoral é obrigatório, oficioso e permanente, nos termos da lei.\n\n3. As campanhas eleitorais regem-se pelos seguintes princípios: a) Liberdade de propaganda; b) Igualdade de oportunidades e de tratamento das diversas candidaturas; c) Imparcialidade das entidades públicas perante as candidaturas; d) Transparência e fiscalização das contas eleitorais.»"},"crp-45-57":{"t":"CRP — Art.º 45.º (Reunião) e Art.º 57.º (Greve)","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 45.º — «1. Os cidadãos têm o direito de se reunir, pacificamente e sem armas, mesmo em lugares abertos ao público, sem necessidade de qualquer autorização.\n2. A todos os cidadãos é reconhecido o direito de manifestação.»\n\nArt.º 57.º — «1. É garantido o direito à greve.\n2. Compete aos trabalhadores definir o âmbito de interesses a defender através da greve, não podendo a lei limitar esse âmbito.\n3. A lei garante a prestação dos serviços necessários à segurança e manutenção de equipamentos e instalações, bem como serviços mínimos indispensáveis para ocorrer à satisfação de necessidades sociais impreteríveis.»"},"crp-46":{"t":"CRP — Art.º 46.º — Liberdade de associação","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Os cidadãos têm o direito de, livremente e sem dependência de qualquer autorização, constituir associações, desde que estas não se destinem a promover a violência e os respectivos fins não sejam contrários à lei penal.\n2. As associações prosseguem livremente os seus fins sem interferência das autoridades públicas e não podem ser dissolvidas pelo Estado ou suspensas as suas actividades senão nos casos previstos na lei e mediante decisão judicial.\n3. Ninguém pode ser obrigado a fazer parte de uma associação nem coagido por qualquer meio a permanecer nela.»"},"crp-48":{"t":"CRP — Art.º 48.º — Participação na vida pública","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Todos os cidadãos têm o direito de tomar parte na vida política e na direcção dos assuntos públicos do país, directamente ou por intermédio de representantes livremente eleitos.\n2. Todos os cidadãos têm o dever de participar na vida política e na direcção dos assuntos públicos do país.»"},"crp-48-52":{"t":"CRP — Art.º 48.º e 52.º — Participação política e petição","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 48.º — «1. Todos os cidadãos têm o direito de tomar parte na vida política e na direcção dos assuntos públicos do país, directamente ou por intermédio de representantes livremente eleitos.\n2. Todos os cidadãos têm o dever de participar na vida política e na direcção dos assuntos públicos do país.»\n\nArt.º 52.º — «Todos os cidadãos têm o direito de apresentar, individual ou colectivamente, aos órgãos de soberania, aos órgãos de governo próprio das regiões autónomas ou a quaisquer autoridades petições, queixas, reclamações ou quaisquer outras representações para defesa dos seus direitos, da Constituição, das leis ou do interesse geral.»"},"crp-49":{"t":"CRP — Art.º 49.º — Direito de sufrágio","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Têm direito de sufrágio todos os cidadãos maiores de dezoito anos, ressalvadas as incapacidades previstas na lei geral.\n2. O sufrágio é pessoal e intransmissível, constituindo o seu exercício um dever cívico.»"},"crp-51":{"t":"CRP — Art.º 51.º — Associações e partidos políticos","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. A liberdade de associação compreende o direito de constituir ou participar em associações e partidos políticos e através deles concorrer democraticamente para a formação da vontade popular e a organização do poder político.\n2. Ninguém pode ser simultaneamente inscrito em mais de um partido político nem ser obrigado a revelar as suas convicções ou filiação partidárias.»"},"crp-52":{"t":"CRP — Art.º 52.º — Direito de petição e de acção popular","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Todos os cidadãos têm o direito de apresentar, individual ou colectivamente, aos órgãos de soberania, aos órgãos de governo próprio das regiões autónomas ou a quaisquer autoridades petições, queixas, reclamações ou quaisquer outras representações para defesa dos seus direitos, da Constituição, das leis ou do interesse geral e, bem assim, o direito de serem informados, em prazo razoável, sobre o resultado da respectiva apreciação.»"},"crp-52-1":{"t":"CRP — Art.º 52.º n.º 1 — Direito de petição","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«Todos os cidadãos têm o direito de apresentar, individual ou colectivamente, aos órgãos de soberania, aos órgãos de governo próprio das regiões autónomas ou a quaisquer autoridades petições, queixas, reclamações ou quaisquer outras representações para defesa dos seus direitos, da Constituição, das leis ou do interesse geral e, bem assim, o direito de serem informados, em prazo razoável, sobre o resultado da respectiva apreciação.»"},"crp-52-3":{"t":"CRP — Art.º 52.º n.º 3 — Direito de acção popular","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«É conferido a todos, pessoalmente ou através de associações de defesa dos interesses em causa, o direito de acção popular nos casos e termos previstos na lei, incluindo o direito de requerer para o lesado ou lesados a correspondente indemnização, nomeadamente para: a) Promover a prevenção, a cessação ou a perseguição judicial das infracções contra a saúde pública, os direitos dos consumidores, a qualidade de vida e a preservação do ambiente e do património cultural; b) Assegurar a defesa dos bens do Estado, das regiões autónomas e das autarquias locais.»"},"crp-111":{"t":"CRP — Art.º 111.º — Separação e interdependência de poderes","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Os órgãos de soberania devem observar a separação e a interdependência estabelecidas na Constituição.\n2. Nenhum órgão de soberania, de região autónoma ou de poder local pode delegar os seus poderes noutros órgãos, a não ser nos casos e nos termos expressamente previstos na Constituição e na lei.»"},"crp-120":{"t":"CRP — Art.º 120.º — Definição do cargo de Presidente da República","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«O Presidente da República representa a República Portuguesa, garante a independência nacional, a unidade do Estado e o regular funcionamento das instituições democráticas e é, por inerência, Comandante Supremo das Forças Armadas.»"},"crp-133b":{"t":"CRP — Art.º 133.º al. b) — Marcação de eleições","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 133.º — «Compete ao Presidente da República, relativamente a outros órgãos:\nb) Marcar, de acordo com a lei eleitoral, o dia das eleições do Presidente da República, dos deputados à Assembleia da República, dos deputados ao Parlamento Europeu e dos titulares dos órgãos das autarquias locais.»"},"crp-133e":{"t":"CRP — Art.º 133.º al. e) e Art.º 172.º — Dissolução da Assembleia","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 133.º al. e) — «Compete ao Presidente da República: e) Dissolver a Assembleia da República, observados os requisitos do artigo 172.º, ouvidos o Conselho de Estado e os partidos nela representados.»\n\nArt.º 172.º — «1. A Assembleia da República não pode ser dissolvida nos seis meses posteriores à sua eleição, no último semestre do mandato do Presidente da República ou durante a vigência do estado de sítio ou do estado de emergência.\n2. A inobservância do disposto no número anterior determina a inexistência jurídica do decreto de dissolução.»"},"crp-133f":{"t":"CRP — Art.º 133.º al. f) — Nomeação do Primeiro-Ministro","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 133.º — «Compete ao Presidente da República, relativamente a outros órgãos:\nf) Nomear o Primeiro-Ministro, nos termos do n.º 1 do artigo 187.º, e exonerar o Primeiro-Ministro, nos termos do n.º 2 do artigo 186.º.»\n\nArt.º 187.º n.º 1 — «O Presidente da República nomeia o Primeiro-Ministro, ouvidos os partidos representados na Assembleia da República e tendo em conta os resultados eleitorais.»"},"crp-134b":{"t":"CRP — Art.º 134.º al. b) — Promulgação de leis","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 134.º — «Compete ao Presidente da República, no exercício de funções próprias:\nb) Promulgar e mandar publicar as leis, os decretos-leis e os decretos regulamentares, assinar as resoluções da Assembleia da República e os decretos do Governo, bem como os referendos aprovados pela Assembleia da República.»"},"crp-136":{"t":"CRP — Art.º 136.º — Veto e pedido de apreciação","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Se o Presidente da República não promulgar ou não assinar os diplomas referidos nos artigos anteriores, deve devolvê-los, com mensagem fundamentada, ao órgão que os tiver aprovado.\n2. Se a Assembleia da República confirmar o voto por maioria absoluta dos Deputados em efectividade de funções, o Presidente da República deve promulgar o diploma no prazo de oito dias a contar da sua recepção.\n3. Nos casos de diplomas politicamente muito importantes, a exigência de confirmação pode ser elevada para dois terços dos Deputados presentes, desde que superior à maioria absoluta dos Deputados em efectividade de funções.»"},"crp-147":{"t":"CRP — Art.º 147.º — Definição da Assembleia da República","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«A Assembleia da República é a assembleia representativa de todos os cidadãos portugueses.»"},"crp-161a":{"t":"CRP — Art.º 161.º al. a) — Revisão constitucional","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 161.º — «Compete à Assembleia da República:\na) Aprovar alterações à Constituição, nos termos dos artigos 284.º a 289.º.»\n\nArt.º 284.º — «A Assembleia da República pode rever a Constituição decorridos cinco anos sobre a data da publicação da última lei de revisão ordinária.»"},"crp-161c":{"t":"CRP — Art.º 161.º al. c) — Aprovação de leis","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 161.º — «Compete à Assembleia da República:\nc) Fazer leis sobre todas as matérias, salvo as reservadas pela Constituição ao Governo.»"},"crp-161g":{"t":"CRP — Art.º 161.º al. g) — Orçamento do Estado","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 161.º — «Compete à Assembleia da República:\ng) Aprovar o Orçamento do Estado, mediante proposta do Governo.»"},"crp-162":{"t":"CRP — Art.º 162.º — Fiscalização do Governo","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«Compete à Assembleia da República, no exercício de funções de fiscalização:\na) Vigiar pelo cumprimento da Constituição e das leis e apreciar os actos do Governo e da Administração;\nb) Apreciar a aplicação da declaração do estado de sítio ou do estado de emergência;\nc) Apreciar, para efeitos de cessação de vigência ou de alteração, os decretos-leis, excepto os que tenham sido aprovados no exercício da competência legislativa exclusiva do Governo.»"},"crp-163d":{"t":"CRP — Art.º 163.º al. d) — Programa do Governo","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 163.º — «Compete à Assembleia da República, relativamente a outros órgãos:\nd) Apreciar, para efeitos de aprovação, o programa do Governo.»\n\nArt.º 192.º — «O Governo deve apresentar o seu programa à Assembleia da República no prazo de dez dias após a nomeação do Primeiro-Ministro.»"},"crp-167":{"t":"CRP — Art.º 167.º n.º 1 — Iniciativa da lei e do referendo","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. A iniciativa da lei e do referendo compete aos Deputados, aos grupos parlamentares, ao Governo e a grupos de cidadãos eleitores, nos termos e condições estabelecidos na Constituição e na lei.\n2. Os grupos de cidadãos eleitores podem apresentar à Assembleia da República iniciativas legislativas, nos termos e condições estabelecidos na lei, que deverá determinar o número de subscritores exigido para o efeito.»"},"crp-187":{"t":"CRP — Art.º 187.º — Nomeação do Governo","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. O Presidente da República nomeia o Primeiro-Ministro, ouvidos os partidos representados na Assembleia da República e tendo em conta os resultados eleitorais.\n2. O Presidente da República nomeia os restantes membros do Governo, sob proposta do Primeiro-Ministro.»"},"crp-197b":{"t":"CRP — Art.º 197.º n.º 1 al. b) — Relações internacionais","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 197.º — «1. Compete ao Governo, no exercício de funções políticas:\nb) Negociar e ajustar convenções internacionais e as submeter a ratificação, quando necessário.»"},"crp-197d":{"t":"CRP — Art.º 197.º n.º 1 al. d) — Propostas de lei","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 197.º — «1. Compete ao Governo, no exercício de funções políticas:\nd) Apresentar à Assembleia da República propostas de lei e de resolução.»"},"crp-197f":{"t":"CRP — Art.º 197.º n.º 1 al. f) — Dinheiro público","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 197.º — «1. Compete ao Governo, no exercício de funções políticas:\nf) Aprovar as propostas de grandes opções dos planos e de orçamento, para efeitos de apresentação à Assembleia da República.»"},"crp-199a":{"t":"CRP — Art.º 199.º al. a) — Administração pública","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 199.º — «Compete ao Governo, no exercício de funções administrativas:\na) Elaborar os planos, com base nas leis das respectivas grandes opções, e fazê-los executar;\nb) Fazer executar o Orçamento do Estado;\nc) Fazer os regulamentos necessários à boa execução das leis.»"},"crp-202":{"t":"CRP — Art.º 202.º e 203.º — Definição e independência dos Tribunais","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"Art.º 202.º — «1. Os tribunais são órgãos de soberania com competência para administrar a justiça em nome do povo.\n2. Na administração da justiça incumbe aos tribunais assegurar a defesa dos direitos e interesses legalmente protegidos dos cidadãos, reprimir a violação da legalidade democrática e dirimir os conflitos de interesses públicos e privados.»\n\nArt.º 203.º — «Os tribunais são independentes e apenas estão sujeitos à lei.»"},"crp-210":{"t":"CRP — Art.º 210.º — Supremo Tribunal de Justiça","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«O Supremo Tribunal de Justiça é o órgão superior da hierarquia dos tribunais judiciais, sem prejuízo da competência própria do Tribunal Constitucional.»"},"crp-212":{"t":"CRP — Art.º 212.º — Tribunais administrativos e fiscais","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Os tribunais administrativos e fiscais são os órgãos de soberania com competência para dirimir os litígios emergentes das relações jurídico-administrativas e fiscais.\n2. O Supremo Tribunal Administrativo é o órgão superior da hierarquia dos tribunais administrativos e fiscais, sem prejuízo da competência própria do Tribunal Constitucional.»"},"crp-214":{"t":"CRP — Art.º 214.º — Tribunal de Contas","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. O Tribunal de Contas é o órgão supremo de fiscalização da legalidade das despesas públicas e de julgamento das contas que a lei mandar submeter-lhe.\n2. Compete-lhe, nomeadamente: a) Dar parecer sobre a Conta Geral do Estado, incluindo a da segurança social; b) Dar parecer sobre as contas das Regiões Autónomas dos Açores e da Madeira; c) Efectivar a responsabilidade por infracções financeiras, nos termos da lei.»"},"crp-236":{"t":"CRP — Art.º 236.º — Categorias de autarquias locais","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. No continente as autarquias locais são as freguesias, os municípios e as regiões administrativas.\n2. As regiões administrativas, enquanto não estiverem concretamente instituídas, não integram a definição constitucional de autarquias locais para os efeitos do número anterior.\n3. Nas regiões autónomas as autarquias locais são as freguesias e os municípios.\n4. A lei pode estabelecer, de acordo com as condições específicas, outras formas de organização territorial autárquica.»"},"crp-239":{"t":"CRP — Art.º 239.º — Órgãos das autarquias locais","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. A organização das autarquias locais compreende uma assembleia eleita dotada de poderes deliberativos e um órgão executivo colegial perante ela responsável.\n2. A assembleia é eleita por sufrágio universal, directo e secreto dos cidadãos recenseados na área da respectiva autarquia, segundo o sistema de representação proporcional.\n3. O órgão executivo colegial é constituído por um número adequado de membros, sendo designado presidente o primeiro candidato da lista mais votada para a assembleia ou para o executivo, de acordo com o sistema eleitoral definido por lei.»"},"crp-240":{"t":"CRP — Art.º 240.º — Participação dos cidadãos","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. A lei pode determinar que certas categorias de actos dos órgãos autárquicos sejam submetidas a referendum local nos termos da Constituição.\n2. Sem prejuízo do interesse de outras formas de representação, a lei estabelece: a) As formas de participação e intervenção dos cidadãos no funcionamento das autarquias locais; b) A criação de assembleias de cidadãos com poderes consultivos.»"},"crp-252":{"t":"CRP — Art.º 252.º — Presidente da câmara municipal","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. O presidente da câmara municipal tem competências próprias e competências que lhe são delegadas pela câmara.\n2. A câmara municipal pode delegar no presidente e nos vereadores, nos termos da lei, o exercício de competências próprias em matérias de gestão corrente.»"},"crp-260":{"t":"CRP — Art.º 260.º — Assembleia de freguesia","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«A assembleia de freguesia é o órgão deliberativo da freguesia.»"},"crp-261":{"t":"CRP — Art.º 261.º — Junta de freguesia","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«A junta de freguesia é o órgão executivo colegial da freguesia.»"},"crp-277":{"t":"CRP — Art.º 277.º — Inconstitucionalidade por acção","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. São inconstitucionais as normas que infrinjam o disposto na Constituição ou os princípios nela consignados.\n2. A inconstitucionalidade orgânica ou formal de tratados internacionais regularmente ratificados não impede a aplicação das suas normas na ordem jurídica portuguesa, desde que tais normas sejam aplicadas na ordem jurídica da outra parte, salvo se tal inconstitucionalidade resultar de violação de uma disposição fundamental.»"},"lei-71-98":{"t":"Lei n.º 71/98 — Bases do enquadramento jurídico do voluntariado","u":"https://diariodarepublica.pt/dr/detalhe/lei/71-1998-223016","txt":"Art.º 2.º — «Para os efeitos do presente diploma considera-se voluntariado o conjunto de acções de interesse social e comunitário realizadas de forma desinteressada por pessoas, no âmbito de projectos, programas e outras formas de intervenção ao serviço dos indivíduos, das famílias e da comunidade desenvolvidos sem fins lucrativos por entidades públicas ou privadas.\n\nNão são abrangidas pela presente lei as actuações que, embora desinteressadas, tenham um carácter isolado e esporádico ou sejam determinadas por razões familiares, de amizade e de boa vizinhança.»"},"l75-7":{"t":"Lei n.º 75/2013 — Art.º 7.º — Atribuições das autarquias locais","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1990&tabela=leis","txt":"«As autarquias locais prosseguem as suas atribuições nos domínios seguintes: a) Equipamento rural e urbano; b) Energia; c) Transportes e comunicações; d) Educação, ensino e desporto; e) Saúde; f) Acção social; g) Habitação; h) Protecção civil; i) Ambiente e saneamento básico; j) Defesa do consumidor; k) Promoção do desenvolvimento; l) Ordenamento do território e urbanismo; m) Policiamento de proximidade; n) Cooperação externa.»"},"l75-13":{"t":"Lei n.º 75/2013 — Art.º 13.º — Competências da assembleia de freguesia","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1990&tabela=leis","txt":"«Compete à assembleia de freguesia: a) Eleger, de entre os seus membros, a respectiva mesa; b) Deliberar sobre as opções do plano e a proposta de orçamento apresentadas pela junta; c) Apreciar e votar os documentos de prestação de contas da junta; d) Deliberar sobre assuntos da competência própria da junta que esta submeta à sua apreciação; e) Fiscalizar a actuação da junta de freguesia.»"},"l75-16":{"t":"Lei n.º 75/2013 — Art.º 16.º — Competências da junta de freguesia","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1990&tabela=leis","txt":"«Compete à junta de freguesia: a) Elaborar e submeter à assembleia de freguesia as opções do plano e a proposta de orçamento; b) Executar as opções do plano e o orçamento aprovados; c) Apoiar actividades de natureza social, cultural, educativa, desportiva, recreativa ou outra de interesse para a freguesia; d) Gerir e conservar o património da freguesia.»"},"l75-23":{"t":"Lei n.º 75/2013 — Art.º 23.º — Atribuições dos municípios","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1990&tabela=leis","txt":"«1. Os municípios dispõem de atribuições nos domínios referidos no artigo 7.º, designadamente: a) Equipamento rural e urbano; b) Energia; c) Transportes e comunicações; d) Educação, ensino e desporto; e) Saúde; f) Acção social; g) Habitação; h) Protecção civil; i) Ambiente e saneamento básico; j) Defesa do consumidor; k) Promoção do desenvolvimento; l) Ordenamento do território e urbanismo; m) Policiamento de proximidade.»"},"l75-25":{"t":"Lei n.º 75/2013 — Art.º 25.º — Competências da assembleia municipal","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1990&tabela=leis","txt":"«Compete à assembleia municipal: a) Eleger, de entre os seus membros, a respectiva mesa; b) Aprovar as opções do plano e a proposta de orçamento apresentadas pela câmara municipal; c) Apreciar e votar os documentos de prestação de contas do município; d) Apreciar, em cada uma das sessões ordinárias, uma informação do presidente da câmara sobre a actividade da câmara municipal; e) Fiscalizar a actuação da câmara municipal; f) Deliberar sobre as matérias que lhe sejam submetidas pela câmara municipal.»"},"l75-33":{"t":"Lei n.º 75/2013 — Art.º 33.º — Competências da câmara municipal","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1990&tabela=leis","txt":"«Compete à câmara municipal: a) Elaborar e submeter à assembleia municipal as opções do plano e a proposta de orçamento; b) Executar as opções do plano e o orçamento aprovados; c) Apoiar actividades de natureza social, cultural, educativa, desportiva, recreativa ou outra de interesse para o município; d) Assegurar, por si ou mediante contratualização, a prestação de serviços à população; e) Gerir o pessoal e o património do município.»"},"l75-42":{"t":"Lei n.º 75/2013 — Art.º 42.º — Composição da assembleia municipal","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1990&tabela=leis","txt":"«1. A assembleia municipal é composta por membros eleitos directamente e pelos presidentes das juntas de freguesia do município.\n2. O número de membros eleitos directamente é superior ao número de presidentes das juntas de freguesia, de modo a assegurar que a representação dos membros eleitos directamente é maioritária.\n3. O número de membros eleitos directamente é fixado segundo o sistema de representação proporcional, método de Hondt.»"},"l75-65":{"t":"Lei n.º 75/2013 — Art.º 65.º — Participação dos cidadãos","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1990&tabela=leis","txt":"«1. Os órgãos das autarquias locais devem assegurar a participação dos cidadãos no exercício das suas funções, nomeadamente através: a) Da disponibilização de informação atualizada sobre a gestão autárquica; b) Da auscultação dos cidadãos sobre as opções de políticas locais.\n2. Os municípios podem criar processos de consulta dos cidadãos na elaboração do orçamento municipal — Orçamento Participativo — para efeitos de proposta de afectação de parte das verbas do investimento municipal a projectos identificados e votados pelos cidadãos.»"},"dl30-3":{"t":"Decreto-Lei n.º 30/2015 — Art.º 3.º — Transferências para municípios: educação","u":"https://diariodarepublica.pt/dr/detalhe/decreto-lei/30-2015-66487456","txt":"«Os municípios asseguram, nos estabelecimentos públicos de educação pré-escolar e dos ensinos básico e secundário da sua área, as seguintes competências: a) Construção, manutenção e apetrechamento dos estabelecimentos públicos de educação pré-escolar; b) Construção, manutenção e apetrechamento dos estabelecimentos públicos do 1.º ciclo do ensino básico; c) Elaboração e execução da carta educativa; d) Assegurar as actividades de apoio à família, no pré-escolar; e) Assegurar os refeitórios e transporte escolar.»"},"dl30-4":{"t":"Decreto-Lei n.º 30/2015 — Art.º 4.º — Actividades de Enriquecimento Curricular (AEC)","u":"https://diariodarepublica.pt/dr/detalhe/decreto-lei/30-2015-66487456","txt":"«1. Os municípios asseguram as actividades de enriquecimento curricular (AEC) no 1.º ciclo do ensino básico.\n2. As AEC incluem obrigatoriamente o ensino do inglês e o ensino da música, e podem incluir actividade física e desportiva, tecnologias de informação e comunicação e outras expressões artísticas.\n3. As AEC são de frequência gratuita e facultativa para os alunos.»"},
+"crp-15":{"t":"CRP — Art.º 15.º — Estrangeiros, apátridas e cidadãos europeus","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Os estrangeiros e os apátridas que se encontrem ou residam em Portugal gozam dos mesmos direitos e estão sujeitos aos mesmos deveres do cidadão português, exceptuados o direito de participar na vida política e o exercício de funções públicas que não tenham carácter predominantemente técnico e os direitos e deveres reservados pela Constituição e pela lei exclusivamente aos cidadãos portugueses.\n\n2. Aos cidadãos dos Estados de língua portuguesa com residência permanente em Portugal são reconhecidos, nos termos da lei e em condições de reciprocidade, direitos não conferidos a estrangeiros, salvo o acesso aos cargos de Presidente da República, Presidente da Assembleia da República, Primeiro-Ministro, Presidentes dos Tribunais Supremos e o serviço nas Forças Armadas e na carreira diplomática.\n\n3. A lei pode estabelecer, em condições de reciprocidade, que aos cidadãos dos Estados-membros da União Europeia residentes em Portugal seja reconhecida capacidade eleitoral activa e passiva para a eleição dos titulares dos órgãos das autarquias locais.»"},"crp-50":{"t":"CRP — Art.º 50.º — Direito de acesso a cargos públicos","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Todo o cidadão tem o direito de acesso, em condições de igualdade e liberdade, aos cargos públicos.\n2. Ninguém pode ser prejudicado na sua colocação, no seu emprego, na sua carreira profissional ou nos benefícios sociais a que tenha direito, em virtude do exercício de direitos políticos ou do desempenho de cargos públicos.»"},"crp-115":{"t":"CRP — Art.º 115.º — Referendo","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Os cidadãos eleitores recenseados no território nacional podem ser chamados a pronunciar-se directamente, a título vinculativo, através de referendo, por decisão do Presidente da República, mediante proposta da Assembleia da República ou do Governo.\n2. O referendo pode ter por objecto questões de relevante interesse nacional que devam ser objecto de convenção internacional.\n3. São excluídas do âmbito do referendo: as alterações à Constituição; as questões orçamentais, tributárias ou financeiras.»"},
+"tue-4-2":{"t":"Tratado da União Europeia (TUE) — Art.º 4.º, n.º 2 — Identidade constitucional dos Estados-membros","u":"https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:12016M/TXT","txt":"«A União respeita a igualdade dos Estados-Membros perante os Tratados, bem como a sua identidade nacional, reflectida nas estruturas políticas e constitucionais fundamentais de cada um deles, incluindo no que se refere à autonomia local e regional. A União respeita as funções essenciais do Estado, nomeadamente as que se destinam a garantir a integridade territorial, a manter a ordem pública e a salvaguardar a segurança nacional.»\n\nEste preceito é o fundamento da doutrina da identidade constitucional: os Estados-membros preservam um núcleo de identidade constitucional que o direito da UE não pode derrogar. Esta disposição é complementada pelo art.º 8.º, n.º 4 da CRP, que condiciona a receção do direito europeu ao respeito pelos princípios fundamentais do Estado de direito democrático."},
+"crp-8":{"t":"CRP — Art.º 8.º — Direito internacional e europeu","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«4. As disposições dos tratados que regem a União Europeia e as normas emanadas das suas instituições, no exercício das respectivas competências, são aplicáveis na ordem interna, nos termos definidos pelo direito da União, com respeito pelos princípios fundamentais do Estado de direito democrático.»\n\nEste número foi aditado pela revisão constitucional de 2004. O direito da UE tem primazia sobre as leis e decretos-lei portugueses. No entanto, essa primazia não é absoluta: a CRP só aceita o direito europeu com respeito pelos princípios fundamentais do Estado de direito democrático — o que significa que o Tribunal Constitucional pode, em teoria, recusar aplicar normas da UE que violem esses princípios.\n\nO TUE, Art.º 4.º, n.º 2, obriga a UE a respeitar a identidade constitucional dos Estados-membros."},
+"crp-112":{"t":"CRP — Art.º 112.º — Atos normativos","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. São atos legislativos as leis, os decretos-leis e os decretos legislativos regionais.\n2. As leis e os decretos-leis têm igual valor, sem prejuízo da subordinação às correspondentes leis dos decretos-leis publicados no uso de autorização legislativa e dos que desenvolvam as bases gerais dos regimes jurídicos.\n5. Nenhuma lei pode criar outras categorias de atos legislativos ou conferir a atos de outra natureza o poder de, com eficácia externa, interpretar, integrar, modificar, suspender ou revogar qualquer dos seus preceitos.\n6. Os regulamentos do Governo revestem a forma de decreto regulamentar quando tal seja determinado pela lei que regulamentam.\n7. Os regulamentos devem indicar expressamente as leis que visam regulamentar ou que definem a competência subjectiva e objectiva para a sua emissão.»"},
+"crp-168":{"t":"CRP — Art.º 168.º — Apreciação na especialidade","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. Os projectos e as propostas de lei aprovados na generalidade são remetidos à comissão competente para discussão e votação na especialidade, onde podem ser objecto de alteração.\n2. O Plenário pode deliberar ser ele próprio a fazer a discussão e votação na especialidade, salvo quanto a projectos e propostas de lei orgânica, de bases, de autorização legislativa e de ratificação.»"},
+"crp-278":{"t":"CRP — Art.º 278.º — Fiscalização preventiva da constitucionalidade","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=4&tabela=leis","txt":"«1. O Presidente da República pode requerer ao Tribunal Constitucional a apreciação preventiva da constitucionalidade de qualquer norma constante de diploma que lhe tenha sido enviado para promulgação.\n3. A apreciação da constitucionalidade deve ser requerida no prazo de vinte dias a contar da recepção do diploma.\n4. Requerida a apreciação preventiva da constitucionalidade, a decisão do Tribunal Constitucional deve ser proferida no prazo de vinte e cinco dias.\n5. Se o Tribunal Constitucional se pronunciar pela inconstitucionalidade de norma constante de qualquer diploma, deve este ser vetado pelo Presidente da República ou pelo Representante da República.»"},
+"rgco-1":{"t":"DL n.º 433/82 — Regime Geral das Contraordenações — Art.º 1.º","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=166&tabela=leis","txt":"«1. Constitui contra-ordenação todo o facto ilícito e censurável que preencha um tipo legal no qual se comine uma coima.\n2. A contra-ordenação é sancionada com coima, podendo ser-lhe aplicadas as sanções acessórias previstas na lei.»\n\nA coima é uma sanção pecuniária de natureza administrativa. Distingue-se da multa penal por não ser aplicada em processo criminal e por não constituir uma sanção de natureza penal. Exemplos de contraordenações: excesso de velocidade, não usar cinto de segurança, não emitir fatura."},
+"cp-47":{"t":"Código Penal (DL n.º 400/82) — Art.º 47.º — Multa","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=109&tabela=leis","txt":"«1. A multa é fixada em dias, de acordo com os critérios estabelecidos no artigo 71.º, sendo os seus limites os estabelecidos na lei.\n2. Cada dia de multa corresponde a uma quantia entre €5 e €500, que o tribunal fixa em função da situação económica e financeira do condenado e dos seus encargos pessoais.»\n\nA multa é uma sanção de natureza penal, aplicada pelo tribunal em processo criminal. Distingue-se da coima (sanção administrativa), que é aplicada pela Administração Pública em processo de contraordenação, sem envolvimento do tribunal penal."},
+"cpa-148":{"t":"Código do Procedimento Administrativo (DL n.º 4/2015) — Art.º 148.º — Definição de ato administrativo","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=2248&tabela=leis","txt":"«Para efeitos do presente Código, consideram-se atos administrativos as decisões que, no exercício de poderes jurídico-administrativos, visem produzir efeitos jurídicos externos numa situação individual e concreta.»\n\nExemplos: licença de construção concedida ou recusada; admissão ou exclusão de concurso público; coima aplicada por excesso de velocidade; autorização de funcionamento de estabelecimento."},
+"lei-7-2009":{"t":"Lei n.º 7/2009 — Código do Trabalho","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=1047&tabela=leis","txt":"A Lei n.º 7/2009, de 12 de fevereiro, aprova a revisão do Código do Trabalho.\n\nRegula os direitos e deveres de trabalhadores e empregadores: contrato de trabalho, tempo de trabalho, férias, retribuição, regime disciplinar e despedimento.\n\nÉ uma lei da Assembleia da República — um ato legislativo de aplicação geral que vincula todos os trabalhadores e empregadores abrangidos pelo seu âmbito."},
+"lei-17-2003":{"t":"Lei n.º 17/2003 — Lei da Iniciativa Legislativa dos Cidadãos","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=790&tabela=leis","txt":"A Lei n.º 17/2003, de 4 de junho, regula o exercício do direito de iniciativa legislativa popular, previsto no art.º 167.º, n.º 1 da Constituição.\n\nArt.º 6.º — São admitidas as iniciativas legislativas populares subscritas por um mínimo de 35 000 cidadãos eleitores inscritos no recenseamento eleitoral.\n\nAs propostas aprovadas são apresentadas à Assembleia da República, que tem de as apreciar mas não fica obrigada a aprová-las."},
+"lei-74-98":{"t":"Lei n.º 74/98 — Lei Formulário — Art.º 2.º — Entrada em vigor","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=233&tabela=leis","txt":"«Art.º 2.º — 1. As leis e os decretos-leis devem indicar a data de entrada em vigor, que não pode ser anterior à data da sua publicação no Diário da República.\n2. Na falta de fixação do dia, os diplomas referidos no número anterior entram em vigor, em todo o território nacional e no estrangeiro, no 5.º dia após a publicação.»\n\nA Lei Formulário regula a forma e o processo de publicação dos atos normativos no Diário da República."},
+"cpta":{"t":"Lei n.º 15/2002 — Código de Processo nos Tribunais Administrativos (CPTA)","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=631&tabela=leis","txt":"A Lei n.º 15/2002, de 22 de fevereiro, aprova o Código de Processo nos Tribunais Administrativos.\n\nOs tribunais administrativos resolvem litígios entre cidadãos e a Administração Pública — por exemplo, quando um cidadão impugna um ato administrativo: licença recusada, coima contestada, exclusão de concurso público.\n\nO Supremo Tribunal Administrativo é o mais alto tribunal em matéria administrativa e fiscal (CRP, Art.º 212.º)."},
+"lei-13-99":{"t":"Lei n.º 13/1999 — Recenseamento Eleitoral","u":"https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=352&tabela=leis","txt":"Art.º 1.º — O recenseamento eleitoral é obrigatório, permanente e officioso.\n\nArt.º 2.º — O recenseamento eleitoral abrange todos os cidadãos portugueses com capacidade eleitoral activa recenseáveis em território nacional, bem como os cidadãos portugueses residentes no estrangeiro.\n\nArt.º 5.º — São elegíveis para efeitos do recenseamento eleitoral os cidadãos portugueses que, à data do acto eleitoral ou referendário, hajam completado 18 anos.\n\nA inscrição no recenseamento é automática e obrigatória para todos os cidadãos portugueses com 17 ou mais anos de idade."}
+};
+  function showArt(key){
+    const a=ARTS[key];
+    if(!a)return;
+    document.getElementById('art-hdr').style.background=
+      key.startsWith('l75')||key.startsWith('dl')?'#1A7F4F':
+      key.startsWith('lei-71')?'#D97706':'#1B3A6B';
+    document.getElementById('art-title').textContent=a.t;
+    document.getElementById('art-body').textContent=a.txt;
+    document.getElementById('art-link').href=a.u;
+    document.getElementById('art-overlay').style.display='block';
+    document.getElementById('art-modal').style.display='block';
+    document.body.style.overflow='hidden';
+  }
+  function closeArt(){
+    document.getElementById('art-overlay').style.display='none';
+    document.getElementById('art-modal').style.display='none';
+    document.body.style.overflow='';
+  }
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeArt();});
+</script>
+
+<!-- ARTICLE MODAL -->
+<div id="art-overlay" onclick="closeArt()" style="display:none;position:fixed;inset:0;background:rgba(10,20,40,.72);z-index:2000;backdrop-filter:blur(4px)"></div>
+<div id="art-modal" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,560px);max-height:80vh;background:#fff;border-radius:18px;z-index:2001;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35)">
+  <div id="art-hdr" style="padding:16px 20px 12px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+    <div id="art-title" style="font-family:'Playfair Display',serif;font-weight:700;font-size:clamp(1rem,4vw,1.2rem);line-height:1.25"></div>
+    <button onclick="closeArt()" style="flex-shrink:0;background:rgba(255,255,255,.25);border:none;border-radius:8px;color:#fff;font-size:1.1rem;width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:2px">✕</button>
+  </div>
+  <div id="art-body" style="padding:18px 20px 16px;overflow-y:auto;max-height:calc(80vh - 130px);font-family:'DM Sans',sans-serif;font-size:clamp(.9rem,3.5vw,1rem);color:#1A1A2E;line-height:1.7;white-space:pre-line"></div>
+  <div style="padding:12px 20px 16px;border-top:1px solid #EBF0F8;display:flex;justify-content:flex-end">
+    <a id="art-link" href="#" target="_blank" rel="noopener" style="font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;color:#1B3A6B;text-decoration:none;display:inline-flex;align-items:center;gap:5px;background:#EBF0F8;padding:7px 14px;border-radius:20px">Ver texto completo da lei ↗</a>
+  </div>
+</div>
+</body>
+</html>
